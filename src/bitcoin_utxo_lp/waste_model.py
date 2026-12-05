@@ -151,34 +151,18 @@ class WasteCoinSelectionModel:
     ) -> tuple[
         pulp.LpProblem,
         list[pulp.LpVariable],
-        pulp.LpVariable,
+        pulp.LpAffineExpression,
         pulp.LpVariable,
         pulp.LpVariable,
     ]:
         """
         The exact problem for transactions with a change output, as
-        (problem, x_vars, change_var, fee_var, vbytes_var): the constraints of
+        (problem, x_vars, change_expr, fee_var, vbytes_var): the constraints of
         with_change_model().build(), whose rounded fee leaves at least the
         minimum change, with the waste as objective. Its value is the waste.
         """
         self._validate()
-        with_change = self.with_change_model()
-        prob, x, change, fee, vbytes = with_change.build()
-
-        # The change is continuous here, whole through the balance: as an
-        # integer of billions of sats, CBC's integrality tolerance blurs its
-        # last sats, and it proved worse selections optimal or called feasible
-        # ones infeasible. The fee is no longer minimised, so bound it and the
-        # size by their values with every UTXO: left free, they drift to sizes
-        # where the same tolerances blur whole sats.
-        change.cat = pulp.LpContinuous
-        all_vbytes = with_change.fixed_vbytes() + sum(
-            u.input_vbytes for u in self.utxos
-        )
-        fee.upBound, vbytes.upBound = round_fee_and_vbytes(
-            self.params.fee_rate_sat_per_vb, all_vbytes
-        )
-
+        prob, x, change, fee, vbytes = self.with_change_model().build()
         prob.setObjective(self._input_waste(x) + self.cost_of_change())
         return prob, x, change, fee, vbytes
 

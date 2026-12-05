@@ -9,7 +9,7 @@ the project's environment when run inside it.
 | `tests/test_unit_simple_model.py`        | Known cases by hand, fractional fee rates, the seed pass and the greedy seed, time-limit paths |
 | `tests/test_batch_model.py`              | Batches by hand, their invariants, invalid batches, batch against one by one |
 | `tests/test_waste_model.py`              | The waste model by hand: consolidation, one input, changeless, its limit, rounding, time limit |
-| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates, for one payment and for batches of 2 and 3; the waste solver's waste, written out again in the test, equals the best of every subset; the waste solver also on 40 random wallets of 1 to 500 BTC per input and on cases CBC once got wrong |
+| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates, for one payment and for batches of 2 and 3; the waste solver's waste, written out again in the test, equals the best of every subset; both solvers also on random wallets of 1 to 500 BTC per input, and the waste solver on cases CBC once got wrong |
 | `tests/test_cases_v1.py`                 | Invariants on the saved fixture cases                                       |
 | `tests/test_properties_hypothesis.py`    | Invariants on random cases (Hypothesis)                                     |
 | `tests/test_simple_model.py`, `test_smoke.py` | Import and a minimal solve                                             |
