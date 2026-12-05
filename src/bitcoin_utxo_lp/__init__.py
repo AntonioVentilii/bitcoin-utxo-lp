@@ -11,7 +11,11 @@ from .types import (
     TxSizing,
     WasteEvaluation,
 )
-from .waste_model import WasteCoinSelectionModel
+from .waste_model import (
+    DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB,
+    DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB,
+    WasteCoinSelectionModel,
+)
 
 try:
     __version__ = version("bitcoin-utxo-lp")
@@ -32,4 +36,6 @@ __all__ = [
     "WasteCoinSelectionModel",
     "SimpleMILPSolver",
     "WasteMILPSolver",
+    "DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB",
+    "DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB",
 ]

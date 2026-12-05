@@ -219,15 +219,19 @@ solution = WasteMILPSolver().solve(model)
 ```
 
 ```
-waste = Σ over inputs (fee now − fee at the long-term rate)
-        + cost of change      with a change output
-        + excess to miners    without one
+waste          = Σ over inputs (fee now − fee at the long-term rate)
+                 + cost of change   with a change output
+                 + excess           without one
 cost of change = change output fee now + spending it at the discard rate
+excess         = Σ (value − fee now) of the inputs − target − fee of overhead and recipient
 ```
 
-* A binary decides whether the change output exists. Without it the excess must stay
-  within the cost of change, as Bitcoin Core's Branch and Bound requires, and goes to
-  the miners: `change_sats` is 0 and `fee_sats` includes it
+Each input's fees are rounded up on their own, as Bitcoin Core does. The default rates are exported as
+`DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB` and `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB`.
+
+* A binary decides whether the change output exists. Without it the excess must lie
+  between 0 and the cost of change, Bitcoin Core's Branch and Bound window, and goes to
+  the miners: `change_sats` is 0 and `fee_sats` is everything above the target
 * With it, the change is at least `min_change_sats`
 * Below the long-term rate an input costs less now than later, so the model
   consolidates; above it, it spends as few inputs as it can

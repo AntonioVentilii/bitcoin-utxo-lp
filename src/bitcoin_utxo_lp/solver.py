@@ -99,13 +99,16 @@ class WasteMILPSolver:
             seed_set = set(seed)
             for utxo, x in zip(model.utxos, milp.x):
                 x.setInitialValue(1 if utxo in seed_set else 0)
-            milp.has_change.setInitialValue(1 if seed_evaluation.has_change else 0)
-            milp.change.setInitialValue(seed_evaluation.change_sats)
-            milp.excess.setInitialValue(seed_evaluation.excess_sats)
-            milp.fee.setInitialValue(
-                seed_evaluation.fee_sats - seed_evaluation.excess_sats
+            # fee and vbytes are those of the transaction with change, which
+            # the MILP keeps whether or not the change output is chosen.
+            with_change = SimpleCoinSelectionModel(model.utxos, model.params)
+            fee_with_change, vbytes_with_change = with_change.evaluate_fee_and_vbytes(
+                seed
             )
-            milp.vbytes.setInitialValue(seed_evaluation.tx_vbytes)
+            milp.has_change.setInitialValue(1 if seed_evaluation.has_change else 0)
+            milp.excess.setInitialValue(seed_evaluation.excess_sats)
+            milp.fee.setInitialValue(fee_with_change)
+            milp.vbytes.setInitialValue(vbytes_with_change)
         else:
             seed = None
 

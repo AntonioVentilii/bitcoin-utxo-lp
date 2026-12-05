@@ -19,15 +19,15 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:69`, `model.py:122` | The exact MILP and the fast seed problem                        |
 | `BatchCoinSelectionModel`                     | `model.py:167`            | Several payments and one change output in one transaction            |
 | `BatchCoinSelectionModel.as_single_payment`   | `model.py:180`            | The single-payment model for the summed amounts and output sizes     |
-| `WasteCoinSelectionModel`                     | `waste_model.py:38`       | Minimises Bitcoin Core's waste metric, with or without a change output |
-| `WasteCoinSelectionModel.evaluate`            | `waste_model.py:109`      | The least-waste transaction a selection funds, or None               |
-| `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:90`       | Change output fee now plus its spend at the discard rate             |
-| `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:13`, `waste_model.py:16` | Bitcoin Core's defaults for the waste model's rates |
+| `WasteCoinSelectionModel`                     | `waste_model.py:33`       | Minimises Bitcoin Core's waste metric, with or without a change output |
+| `WasteCoinSelectionModel.evaluate`            | `waste_model.py:113`      | The least-waste transaction a selection funds, or None               |
+| `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:103`      | Change output fee now plus its spend at the discard rate             |
+| `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:14`, `waste_model.py:17` | Bitcoin Core's defaults for the waste model's rates |
 | `SimpleMILPSolver`                            | `solver.py:17`            | Solves the simple and batch models with CBC within an optional time limit |
 | `WasteMILPSolver`                             | `solver.py:80`            | Solves the waste model with the same time limit, seed and `is_optimal` |
-| `_seed_selection`, `_solve_exact` (private)   | `solver.py:137`, `solver.py:152` | The seed pass and the exact pass with its fallback, shared by both solvers |
-| `_read_selection` (private)                   | `solver.py:189`           | The UTXOs whose binary variable is set                               |
-| `_remaining_seconds` (private)                | `solver.py:183`           | Time left before a deadline                                          |
+| `_seed_selection`, `_solve_exact` (private)   | `solver.py:140`, `solver.py:155` | The seed pass and the exact pass with its fallback, shared by both solvers |
+| `_read_selection` (private)                   | `solver.py:192`           | The UTXOs whose binary variable is set                               |
+| `_remaining_seconds` (private)                | `solver.py:186`           | Time left before a deadline                                          |
 | `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:19` | The 10 / 31 / 31 vbytes sizing the tests use              |
 | `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:146` | Replays a CBC early stop with a given `sol_status`       |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
