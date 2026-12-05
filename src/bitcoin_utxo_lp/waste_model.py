@@ -225,3 +225,8 @@ class WasteCoinSelectionModel:
         """
         self._validate()
         return self._with_change().build_seed()
+
+    def greedy_seed(self) -> list[UTXO] | None:
+        """The stand-in for build_seed() without CBC, for the same reason."""
+        self._validate()
+        return self._with_change().greedy_seed()

@@ -136,15 +136,11 @@ class SimpleCoinSelectionModel:
         prob = pulp.LpProblem("coin_selection_seed", pulp.LpMinimize)
         x, input_vb_expr, total_in_expr = self._selection_vars()
 
-        # With V the exact vbytes, ceil(V) < V + 1, so the rounded fee
-        # ceil(feerate * ceil(V)) stays below feerate * V + feerate + 1.
-        fee_upper = (
-            p.fee_rate_sat_per_vb * (self.fixed_vbytes() + input_vb_expr)
-            + p.fee_rate_sat_per_vb
-            + 1
-        )
         prob += (
-            (total_in_expr >= p.target_sats + p.min_change_sats + fee_upper),
+            (
+                total_in_expr - p.fee_rate_sat_per_vb * input_vb_expr
+                >= self._seed_requirement_sats()
+            ),
             "balance_with_rounding_margin",
         )
 
@@ -153,6 +149,56 @@ class SimpleCoinSelectionModel:
         prob += input_vb_expr, "minimise_vbytes"
 
         return prob, x
+
+    def greedy_seed(self) -> list[UTXO] | None:
+        """
+        A selection that meets build_seed()'s constraint, found without CBC,
+        or None when no selection can.
+
+        CBC needs seconds just to presolve build_seed() on a very large set,
+        so under a time limit it can stop before finding any selection. This
+        takes the UTXOs with the most effective value per vbyte until the
+        constraint holds: it is valid for build() for the same reason, fast
+        on any set, but not minimal, so it only stands in for build_seed().
+        """
+        self._validate()
+        requirement = self._seed_requirement_sats()
+        candidates = [u for u in self.utxos if self._effective_value(u) > 0]
+        candidates.sort(key=self._effective_value_per_vbyte, reverse=True)
+
+        selected: list[UTXO] = []
+        reached = 0.0
+        for utxo in candidates:
+            selected.append(utxo)
+            reached += self._effective_value(utxo)
+            if reached >= requirement:
+                return selected
+        return None
+
+    def _seed_requirement_sats(self) -> float:
+        """
+        The sum of effective values a selection needs to be valid for build()
+        whatever the rounding. With V the exact vbytes, ceil(V) < V + 1, so the
+        rounded fee ceil(feerate * ceil(V)) stays below feerate * V + feerate
+        + 1; the inputs' share of feerate * V is already out of their
+        effective values.
+        """
+        p = self.params
+        return (
+            p.target_sats
+            + p.min_change_sats
+            + p.fee_rate_sat_per_vb * (self.fixed_vbytes() + 1)
+            + 1
+        )
+
+    def _effective_value(self, utxo: UTXO) -> float:
+        """What a UTXO adds to the balance once its own input is paid for."""
+        return utxo.value_sats - self.params.fee_rate_sat_per_vb * utxo.input_vbytes
+
+    def _effective_value_per_vbyte(self, utxo: UTXO) -> float:
+        if utxo.input_vbytes <= 0:
+            return math.inf
+        return self._effective_value(utxo) / utxo.input_vbytes
 
     def evaluate_fee_and_vbytes(self, selected: Sequence[UTXO]) -> tuple[int, int]:
         """

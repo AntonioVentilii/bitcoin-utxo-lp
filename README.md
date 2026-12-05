@@ -253,7 +253,11 @@ to spend later. Use this model when the wallet's whole life matters, not one pay
 * Raises `RuntimeError` when no selection can fund the target
 * With `time_limit_seconds`, returns the best selection found when time runs out;
   `is_optimal` tells whether the solver proved it optimal. The limit is shared by both passes;
-  building the models for very large UTXO sets takes extra time on top
+  building the models for very large UTXO sets takes extra time on top. When CBC finds no
+  selection at all in time, a greedy one (`greedy_seed`: most effective value per vbyte
+  first) is returned instead, valid but not minimal. The greedy one keeps the seed pass's
+  margin for rounding (up to the fee rate plus 1 sat), so when no selection clears that
+  margin the solve still raises `RuntimeError`, even if the exact model has a selection
 
 #### WasteMILPSolver
 

@@ -168,3 +168,18 @@ def test_time_limited_selection_is_returned_not_optimal(
     assert set(res.selected) == set(utxos)
     assert res.fee_sats == 20 * 208
     assert res.change_sats == 70_000 - 20_000 - 20 * 208
+
+
+def test_time_limit_before_cbc_finds_any_selection_returns_the_greedy_seed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
+    model = _model(utxos, target_sats=20_000, fee_rate=20.0)
+    _stop_cbc_with(monkeypatch, pulp.LpSolutionNoSolutionFound)
+
+    res = WasteMILPSolver(time_limit_seconds=1).solve(model)
+
+    assert not res.is_optimal
+    assert res.selected == (utxos[0],)
+    assert res.fee_sats == 20 * 140
+    assert res.change_sats == 40_000 - 20_000 - 20 * 140
