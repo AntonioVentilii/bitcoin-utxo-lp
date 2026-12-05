@@ -31,3 +31,18 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:19` | The 10 / 31 / 31 vbytes sizing the tests use              |
 | `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:146` | Replays a CBC early stop with a given `sol_status`       |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
+
+In `simulation/` (not published; import from `simulation.<module>`):
+
+| Name                                          | Where                     | What                                                                 |
+| --------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| `fee_for`                                     | `coinselection.py:69`     | Core's `CFeeRate::GetFee`: fee rate in sat/kvB times vbytes, rounded up |
+| Core's constants (`CHANGE_LOWER`, `P2WPKH_INPUT_VBYTES`, ...) | `coinselection.py:32` | Values from Core v29.0, one place for the simulator          |
+| `OutputGroup`, `OutputGroup.from_utxo`        | `coinselection.py:81`     | A library `UTXO` with its fee and long-term fee                      |
+| `CoreSelection`                               | `coinselection.py:111`    | The groups an algorithm picked for a selection target                |
+| `CoinSelectionParams`                         | `coinselection.py:134`    | Core's parameters for one payment: change fee, cost of change, minimum viable change, weight limits, selection target |
+| `generate_change_target`, `get_change`, `waste` | `coinselection.py:183`  | Core's change budget, change amount and waste metric                 |
+| `positive_groups`                             | `coinselection.py:218`    | The groups worth more than their fee                                 |
+| `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:232` | The algorithms |
+| `choose_selection_result`                     | `coinselection.py:632`    | What the Core wallet does: every algorithm, least waste wins         |
+| `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |

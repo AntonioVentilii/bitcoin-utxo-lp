@@ -11,12 +11,16 @@ src/bitcoin_utxo_lp/
 tests/            one file per concern, fixtures/ for saved cases, utils/ for generators
 examples/         runnable scripts, one scenario each, using only the public API
 canisters/        experimental IC canister wrapping the solver (see governance)
+simulation/       coin selection simulator, outside the published package
+  coinselection.py  Bitcoin Core v29.0's algorithms ported, plus largest-first
+  feerates.py       fetches (once) and loads the historical fee rates
+  data/             saved inputs: feerates_3y.csv, never edited by hand
 ```
 
 Dependencies point one way: `solver.py` imports `waste_model.py`, which imports
-`model.py`, which imports `types.py`;
-`types.py` imports nothing from the package. Tests, examples and the canister import
-from `bitcoin_utxo_lp`, never from a submodule.
+`model.py`, which imports `types.py`; `types.py` imports nothing from the package.
+Tests, examples, the canister and `simulation/` import from `bitcoin_utxo_lp`, never
+from a submodule. Nothing in `src/` imports `simulation/`.
 
 Where new code goes:
 
@@ -26,5 +30,9 @@ Where new code goes:
   own constraints beside `SimpleCoinSelectionModel`, give it a module of its own, as
   `waste_model.py` is.
 - A new way of running a model: `solver.py`.
-- A new top-level folder (a benchmark, a simulator): ask the owner first
+- Code that only measures or compares the library (a baseline algorithm, a scenario, a
+  report): `simulation/`, run as `python -m simulation.<module>`. Its tests are
+  `tests/test_simulation_*.py`.
+- A new top-level folder (a benchmark): ask the owner first
   ([rule 7](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md)).
+  The owner approved `simulation/`.
