@@ -1,0 +1,62 @@
+# Reusability
+
+Library entries are importable from `bitcoin_utxo_lp` unless marked private. Entries
+marked (tests) are helpers inside the test suite, not part of the package.
+
+| Name                                          | Where                     | What                                                                 |
+| --------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| `UTXO`                                        | `types.py:8`              | A spendable output: txid, vout, value in sats, input size in vbytes  |
+| `TxSizing`                                    | `types.py:18`             | Fixed vbytes of the transaction: overhead, recipient and change outputs |
+| `SelectionParams`                             | `types.py:33`             | Target, fee rate, minimum change and sizing for one run              |
+| `Payment`                                     | `types.py:43`             | One recipient of a batch: amount in sats, output size in vbytes      |
+| `BatchSelectionParams`                        | `types.py:51`             | Payments, fee rate, minimum change, overhead and change output for one batch |
+| `SelectionResult`                             | `types.py:62`             | Selected UTXOs, change, fee, vbytes, `is_optimal`; `total_input_sats`, `total_output_sats` |
+| `WasteEvaluation`                             | `types.py:82`             | The transaction a selection makes under the waste model: change, excess, fee, vbytes, waste |
+| `round_fee_and_vbytes` (private to the package) | `model.py:12`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
+| `SimpleCoinSelectionModel`                    | `model.py:23`             | The single-payment model with a change output                        |
+| `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:34`             | Overhead plus both outputs, in vbytes                                |
+| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:261`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
+| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:69`, `model.py:180` | The exact MILP and the fast seed problem                        |
+| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:211`, `waste_model.py:215` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
+| `BatchCoinSelectionModel`                     | `model.py:271`            | Several payments and one change output in one transaction            |
+| `BatchCoinSelectionModel.as_single_payment`   | `model.py:284`            | The single-payment model for the summed amounts and output sizes     |
+| `WasteCoinSelectionModel`                     | `waste_model.py:20`       | Minimises Bitcoin Core's waste metric, with or without a change output |
+| `WasteCoinSelectionModel.evaluate`            | `waste_model.py:106`      | The least-waste transaction a selection funds, or None               |
+| `WasteCoinSelectionModel.build_changeless` / `build_with_change` | `waste_model.py:169`, `waste_model.py:149` | The exact problems without and with a change output; their objective is the waste |
+| `WasteCoinSelectionModel.with_change_model`   | `waste_model.py:50`       | The simple model of the transaction with change (change at least 1 sat) |
+| `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:96`       | Change output fee now plus its spend at the discard rate             |
+| `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:13`, `waste_model.py:16` | Bitcoin Core's defaults for the waste model's rates |
+| `SimpleMILPSolver`                            | `solver.py:23`            | Solves the simple and batch models with CBC within an optional time limit |
+| `WasteMILPSolver`                             | `solver.py:85`            | Solves the waste model's two problems with the same time limit, seed and `is_optimal` |
+| `_seed_selection`, `_solve_exact` (private)   | `solver.py:183`, `solver.py:205` | The seed pass and the exact pass with its fallback, shared by both solvers |
+| `_solve_optional` (private)                   | `solver.py:225`           | The exact pass for a problem that may have no selection: none, and whether that is proven |
+| `_warm_start` (private)                       | `solver.py:153`           | Sets a seed and its rounded fee and vbytes as the initial values of `build()`; CBC completes the rest |
+| `_EXACT_CBC_OPTIONS` (private)                | `solver.py:19`            | CBC's options for every exact pass (Gomory cuts off)                 |
+| `_read_selection` (private)                   | `solver.py:265`           | The UTXOs whose binary variable is set                               |
+| `_remaining_seconds` (private)                | `solver.py:259`           | Time left before a deadline                                          |
+| `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:19` | The 10 / 31 / 31 vbytes sizing the tests use              |
+| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:146` | Replays a CBC early stop with a given `sol_status`       |
+| `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
+
+In `simulation/` (not published; import from `simulation.<module>`):
+
+| Name                                          | Where                     | What                                                                 |
+| --------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
+| `fee_for`                                     | `coinselection.py:69`     | Core's `CFeeRate::GetFee`: fee rate in sat/kvB times vbytes, rounded up |
+| Core's constants (`CHANGE_LOWER`, `P2WPKH_INPUT_VBYTES`, ...) | `coinselection.py:32` | Values from Core v29.0, one place for the simulator          |
+| `OutputGroup`, `OutputGroup.from_utxo`        | `coinselection.py:81`     | A library `UTXO` with its fee and long-term fee                      |
+| `CoreSelection`                               | `coinselection.py:111`    | The groups an algorithm picked for a selection target                |
+| `CoinSelectionParams`                         | `coinselection.py:134`    | Core's parameters for one payment: change fee, cost of change, minimum viable change, weight limits, selection target |
+| `generate_change_target`, `get_change`, `waste` | `coinselection.py:183`  | Core's change budget, change amount and waste metric                 |
+| `positive_groups`                             | `coinselection.py:218`    | The groups worth more than their fee                                 |
+| `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:232` | The algorithms |
+| `choose_selection_result`                     | `coinselection.py:632`    | What the Core wallet does: every algorithm, least waste wins         |
+| `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |
+| `SCENARIOS`, `generate_scenario`             | `scenarios.py:59`, `scenarios.py:92` | The scenario specs and the seeded generator               |
+| `WITH_CHANGE`, `CHANGELESS`                   | `simulator.py:52`         | The P2WPKH `TxSizing` of the simulated transactions                  |
+| `_milp_params` (private)                      | `simulator.py:180`        | The library's `SelectionParams` for a payment, with Core's minimum viable change |
+| `MILPSelector`, `WasteMILPSelector`           | `simulator.py:191`, `simulator.py:215` | The library's fee and waste models as selectors        |
+| `selectors`                                   | `simulator.py:252`        | Every algorithm the report compares, both MILPs included             |
+| `Choice`                                      | `simulator.py:61`         | An algorithm's inputs, whether it proved them best, its change decision if it made one |
+| `build_transaction`, `transaction_for`        | `simulator.py:312`, `simulator.py:324` | Fee and change of a payment from its inputs, the same formula for every algorithm; `transaction_for` keeps a choice's own change decision |
+| `simulate`, `SimulationResult`                | `simulator.py:405`, `simulator.py:348` | One scenario with one algorithm, and its totals         |

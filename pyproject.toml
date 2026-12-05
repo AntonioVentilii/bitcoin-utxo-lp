@@ -32,8 +32,8 @@ packages = [{include = "bitcoin_utxo_lp", from = "src"}]
 python = "^3.11"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^9.0.2"
-black = "^26.1.0"
+pytest = "^9.0.3"
+black = "^26.10.1"
 ruff = "^0.14.13"
 mypy = "^1.17.1"
 toml-sort = "^0.24.2"
