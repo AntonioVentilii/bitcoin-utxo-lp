@@ -5,7 +5,9 @@ At each payment the algorithm picks the inputs; the simulator then builds the
 transaction the same way for every algorithm, with the library's fee formula
 (SimpleCoinSelectionModel.evaluate_fee_and_vbytes): a change output when the
 change left after paying for it is at least Core's minimum viable change,
-otherwise no change and the excess goes to the miners, as Core does.
+otherwise no change and the excess goes to the miners, as Core does. An
+algorithm that decides on the change output itself (the waste MILP) keeps its
+decision; the fee formula is the same.
 """
 
 from __future__ import annotations
@@ -57,10 +59,15 @@ CHANGELESS = dataclasses.replace(WITH_CHANGE, change_output_vbytes=0.0)
 
 @dataclass(frozen=True, slots=True)
 class Choice:
-    """The inputs an algorithm picked; is_optimal when it can prove them best."""
+    """
+    The inputs an algorithm picked; is_optimal when it can prove them best.
+    has_change is the change output the algorithm decided on, or None when it
+    leaves that to the simulator, as Core's algorithms leave it to GetChange.
+    """
 
     inputs: tuple[UTXO, ...]
     is_optimal: bool | None = None
+    has_change: bool | None = None
 
 
 class Selector(Protocol):
@@ -232,7 +239,14 @@ class WasteMILPSelector:
             result = WasteMILPSolver(self.time_limit_seconds).solve(model)
         except RuntimeError:
             return None
-        return Choice(inputs=result.selected, is_optimal=result.is_optimal)
+        # The model decides on the change output with Core's per-input fees;
+        # at fractional fee rates that can differ from what the simulator
+        # would decide from the transaction's fee, so its choice is kept.
+        return Choice(
+            inputs=result.selected,
+            is_optimal=result.is_optimal,
+            has_change=result.change_sats > 0,
+        )
 
 
 def selectors(milp_time_limit_seconds: int) -> tuple[Selector, ...]:
@@ -275,6 +289,26 @@ def _standard_fee(
     return fee
 
 
+def _with_change(
+    inputs: Sequence[UTXO], payment_sats: int, feerate: int, min_viable_change: int
+) -> Transaction | None:
+    total = sum(u.value_sats for u in inputs)
+    fee = _standard_fee(inputs, payment_sats, feerate, WITH_CHANGE)
+    if fee is not None and total - payment_sats - fee >= min_viable_change:
+        return Transaction(tuple(inputs), fee, total - payment_sats - fee)
+    return None
+
+
+def _changeless(
+    inputs: Sequence[UTXO], payment_sats: int, feerate: int
+) -> Transaction | None:
+    total = sum(u.value_sats for u in inputs)
+    fee = _standard_fee(inputs, payment_sats, feerate, CHANGELESS)
+    if fee is not None and total - payment_sats >= fee:
+        return Transaction(tuple(inputs), total - payment_sats, 0)
+    return None
+
+
 def build_transaction(
     inputs: Sequence[UTXO], payment_sats: int, feerate: int, min_viable_change: int
 ) -> Transaction | None:
@@ -282,14 +316,22 @@ def build_transaction(
     The payment funded by `inputs`, or None when they cannot pay its fee or
     would make a transaction over Core's standard weight.
     """
-    total = sum(u.value_sats for u in inputs)
-    fee = _standard_fee(inputs, payment_sats, feerate, WITH_CHANGE)
-    if fee is not None and total - payment_sats - fee >= min_viable_change:
-        return Transaction(tuple(inputs), fee, total - payment_sats - fee)
-    fee = _standard_fee(inputs, payment_sats, feerate, CHANGELESS)
-    if fee is not None and total - payment_sats >= fee:
-        return Transaction(tuple(inputs), total - payment_sats, 0)
-    return None
+    return _with_change(
+        inputs, payment_sats, feerate, min_viable_change
+    ) or _changeless(inputs, payment_sats, feerate)
+
+
+def transaction_for(
+    choice: Choice, payment_sats: int, feerate: int, min_viable_change: int
+) -> Transaction | None:
+    """The transaction of a choice: its own change decision, if it made one."""
+    if choice.has_change is None:
+        return build_transaction(
+            choice.inputs, payment_sats, feerate, min_viable_change
+        )
+    if choice.has_change:
+        return _with_change(choice.inputs, payment_sats, feerate, min_viable_change)
+    return _changeless(choice.inputs, payment_sats, feerate)
 
 
 @dataclass(frozen=True, slots=True)
@@ -385,8 +427,8 @@ def simulate(scenario: Scenario, selector: Selector) -> SimulationResult:
         tx = (
             None
             if choice is None
-            else build_transaction(
-                choice.inputs, step.amount_sats, step.feerate, params.min_viable_change
+            else transaction_for(
+                choice, step.amount_sats, step.feerate, params.min_viable_change
             )
         )
         if choice is None or tx is None:
