@@ -11,6 +11,7 @@ the project's environment when run inside it.
 | `tests/test_cases_v1.py`                 | Invariants on the saved fixture cases                                       |
 | `tests/test_properties_hypothesis.py`    | Invariants on random cases (Hypothesis)                                     |
 | `tests/test_simple_model.py`, `test_smoke.py` | Import and a minimal solve                                             |
+| `tests/test_simulation_coinselection.py` | The ported Core algorithms on cases by hand; BnB and CoinGrinder against every subset |
 
 How tests are written here:
 

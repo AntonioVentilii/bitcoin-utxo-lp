@@ -35,6 +35,7 @@ src/bitcoin_utxo_lp/   the library: types.py, model.py, solver.py, public API in
 tests/                 pytest suites, fixtures/ and utils/gen_cases.py
 examples/              runnable scripts, one scenario each
 canisters/backend/     experimental Internet Computer canister (Kybra); see governance
+simulation/            coin selection simulator against Bitcoin Core's algorithms; not published
 .github/workflows/     ci.yml on every pull request, publish.yml on v* tags
 ```
 
