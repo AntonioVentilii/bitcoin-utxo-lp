@@ -35,7 +35,10 @@ jobs:
         run: poetry install --no-interaction
 
       - name: Format
-        run: poetry run black --check .
+        run: |
+          poetry run black --check .
+          poetry run ruff format --check .
+          poetry run toml-sort --check pyproject.toml
 
       - name: Lint
         run: poetry run ruff check --no-fix .
