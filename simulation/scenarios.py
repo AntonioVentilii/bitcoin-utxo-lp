@@ -98,7 +98,9 @@ def generate_scenario(
     """
     `events` steps, the kth at the median fee rate of point k * len / events.
     A payment larger than half the deposits not yet paid out becomes a
-    deposit, so every payment stays fundable whatever the fees.
+    deposit. That keeps most payments fundable, but the generator does not
+    know the fees an algorithm will have paid, so a payment can still fail;
+    the simulator counts it as that algorithm's failure.
     """
     rng = random.Random(seed)
     steps: list[Step] = []

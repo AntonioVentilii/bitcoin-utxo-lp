@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import random
+from dataclasses import dataclass, field
+from typing import Sequence
+
 import pytest
 
 from bitcoin_utxo_lp import UTXO
+from simulation.coinselection import CoinSelectionParams
 from simulation.feerates import load_feerates
 from simulation.report import main
 from simulation.scenarios import (
@@ -12,7 +17,7 @@ from simulation.scenarios import (
     StepKind,
     generate_scenario,
 )
-from simulation.simulator import build_transaction, selectors, simulate
+from simulation.simulator import Choice, build_transaction, selectors, simulate
 
 _MIN_VIABLE_CHANGE = 294  # Core's at its 3 sat/vB discard rate
 
@@ -42,6 +47,48 @@ def test_build_transaction_gives_small_change_to_the_miners() -> None:
 def test_build_transaction_rejects_inputs_that_cannot_pay_the_fee() -> None:
     # 50 sats left, and even without change the transaction needs 110.
     assert build_transaction([_utxo(50_050)], 50_000, 1_000, 294) is None
+
+
+def test_build_transaction_rejects_a_non_standard_weight() -> None:
+    # 1,500 inputs of 68 vbytes weigh 408,000 WU, over Core's 400,000.
+    inputs = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=10_000, input_vbytes=68.0)
+        for i in range(1_500)
+    ]
+
+    assert build_transaction(inputs, 1_000_000, 1_000, _MIN_VIABLE_CHANGE) is None
+
+
+@dataclass
+class _RecordingSelector:
+    """Spends the largest UTXO after drawing `draws` random numbers."""
+
+    draws: int
+    name: str = "recording"
+    change_targets: list[int] = field(default_factory=list)
+
+    def select(
+        self,
+        utxos: Sequence[UTXO],
+        payment_sats: int,
+        params: CoinSelectionParams,
+        rng: random.Random,
+    ) -> Choice | None:
+        self.change_targets.append(params.min_change_target)
+        for _ in range(self.draws):
+            rng.random()
+        return Choice(inputs=(max(utxos, key=lambda u: u.value_sats),))
+
+
+def test_every_algorithm_gets_the_same_change_targets() -> None:
+    scenario = generate_scenario(SCENARIOS[0], load_feerates(), events=80, seed=5)
+    frugal, hungry = _RecordingSelector(draws=0), _RecordingSelector(draws=7)
+
+    simulate(scenario, frugal)
+    simulate(scenario, hungry)
+
+    assert len(frugal.change_targets) == scenario.payments
+    assert frugal.change_targets == hungry.change_targets
 
 
 def test_every_algorithm_conserves_value_on_every_scenario() -> None:

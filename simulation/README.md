@@ -55,7 +55,9 @@ are not used: that repository has no licence.
 
 `scenarios.py` draws deposits and payments with a fixed seed. Amounts are
 log-normal around a median; a payment larger than half of what the wallet
-still holds becomes a deposit, so every payment can be funded. The kth of N
+still holds becomes a deposit. That keeps most payments fundable; one an
+algorithm cannot fund (its fees so far, or Core's change budget, may leave too
+little) is counted in the report's "Failed" column. The kth of N
 events pays the median fee rate of history point k * len / N, so a run walks
 through the three years in order, at Core v29's 1 sat/vB floor at least.
 
@@ -72,7 +74,8 @@ the change fee, the cost of change at the discard fee rate, the minimum viable
 change, the long-term fee rate and a random change target. Then it builds the
 transaction the same way for every algorithm, with the library's fee formula:
 a change output when the change left is at least the minimum viable change,
-otherwise none and the excess goes to the miners.
+otherwise none and the excess goes to the miners. A selection that would be
+over Core's standard transaction weight counts as a failure.
 
 The library takes part through its public API (`SimpleCoinSelectionModel`,
 `SimpleMILPSolver`) with a time limit, the same sizing and the minimum viable

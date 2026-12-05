@@ -25,8 +25,10 @@ from bitcoin_utxo_lp import (
 )
 from simulation.coinselection import (
     DEFAULT_CONSOLIDATE_FEERATE,
+    MAX_STANDARD_TX_WEIGHT,
     P2WPKH_INPUT_VBYTES,
     P2WPKH_OUTPUT_VBYTES,
+    WITNESS_SCALE_FACTOR,
     CoinSelectionParams,
     CoreSelection,
     OutputGroup,
@@ -216,9 +218,10 @@ class Transaction:
     change_sats: int
 
 
-def _fee(
+def _standard_fee(
     inputs: Sequence[UTXO], payment_sats: int, feerate: int, sizing: TxSizing
-) -> int:
+) -> int | None:
+    """The fee, or None when the transaction is over Core's standard weight."""
     model = SimpleCoinSelectionModel(
         utxos=list(inputs),
         params=SelectionParams(
@@ -228,19 +231,25 @@ def _fee(
             sizing=sizing,
         ),
     )
-    fee, _ = model.evaluate_fee_and_vbytes(inputs)
+    fee, vbytes = model.evaluate_fee_and_vbytes(inputs)
+    if vbytes * WITNESS_SCALE_FACTOR > MAX_STANDARD_TX_WEIGHT:
+        return None
     return fee
 
 
 def build_transaction(
     inputs: Sequence[UTXO], payment_sats: int, feerate: int, min_viable_change: int
 ) -> Transaction | None:
-    """The payment funded by `inputs`, or None when they cannot pay its fee."""
+    """
+    The payment funded by `inputs`, or None when they cannot pay its fee or
+    would make a transaction over Core's standard weight.
+    """
     total = sum(u.value_sats for u in inputs)
-    change = total - payment_sats - _fee(inputs, payment_sats, feerate, WITH_CHANGE)
-    if change >= min_viable_change:
-        return Transaction(tuple(inputs), total - payment_sats - change, change)
-    if total - payment_sats >= _fee(inputs, payment_sats, feerate, CHANGELESS):
+    fee = _standard_fee(inputs, payment_sats, feerate, WITH_CHANGE)
+    if fee is not None and total - payment_sats - fee >= min_viable_change:
+        return Transaction(tuple(inputs), fee, total - payment_sats - fee)
+    fee = _standard_fee(inputs, payment_sats, feerate, CHANGELESS)
+    if fee is not None and total - payment_sats >= fee:
         return Transaction(tuple(inputs), total - payment_sats, 0)
     return None
 
@@ -314,7 +323,10 @@ def _payment_params(
 
 
 def simulate(scenario: Scenario, selector: Selector) -> SimulationResult:
-    rng = random.Random(scenario.seed)
+    # Two streams, so every algorithm gets the same change targets however
+    # many random numbers it draws itself.
+    params_rng = random.Random(scenario.seed)
+    selection_rng = random.Random(f"selection-{scenario.seed}")
     utxos: list[UTXO] = []
     records: list[PaymentRecord] = []
     failures = 0
@@ -324,10 +336,12 @@ def simulate(scenario: Scenario, selector: Selector) -> SimulationResult:
             utxos.append(UTXO(txid, 0, step.amount_sats, P2WPKH_INPUT_VBYTES))
             continue
 
-        params = _payment_params(step.amount_sats, step.feerate, rng)
+        params = _payment_params(step.amount_sats, step.feerate, params_rng)
         start = time.perf_counter()
         choice = (
-            selector.select(utxos, step.amount_sats, params, rng) if utxos else None
+            selector.select(utxos, step.amount_sats, params, selection_rng)
+            if utxos
+            else None
         )
         seconds = time.perf_counter() - start
         tx = (
