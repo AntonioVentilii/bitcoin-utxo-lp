@@ -1,7 +1,6 @@
 # bitcoin-utxo-lp
 
-A **Bitcoin UTXO coin-selection engine** built around **Linear Programming (LP)** and **Mixed-Integer Linear
-Programming (MILP)** models.
+A **Bitcoin UTXO coin-selection engine** built around a **Mixed-Integer Linear Programming (MILP)** model.
 
 This library focuses on **optimal, explainable, and testable** UTXO selection under realistic Bitcoin constraints: fees,
 dust, change outputs, and input sizes.
@@ -29,16 +28,11 @@ ___
 
 ## ✨ Features
 
-* 🔢 **LP & MILP coin selection models**
-* ⚖️ Optimises for:
-
-    * minimal fee cost
-    * minimal excess change
-    * minimal number of inputs
-* 📏 Precise fee modelling using **vbytes**
+* 🔢 **MILP coin selection model**, solved with CBC through PuLP
+* ⚖️ Minimises the transaction fee
+* 📏 Fees reported in whole **vbytes** and whole sats, rounded up as wallets do
 * 🔄 Deterministic and reproducible solutions
-* 🧪 Designed for property-based and scenario testing
-* 🧩 Extensible objective functions and constraints
+* 🧪 Covered by exhaustive, scenario and property-based tests
 
 ## 📦 Installation
 
@@ -51,7 +45,7 @@ poetry add bitcoin-utxo-lp
 Or for development:
 
 ```bash
-git clone https://github.com/<your-org>/bitcoin-utxo-lp.git
+git clone https://github.com/AntonioVentilii/bitcoin-utxo-lp.git
 cd bitcoin-utxo-lp
 poetry install
 ```
@@ -64,6 +58,7 @@ from bitcoin_utxo_lp import (
     SelectionParams,
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
+    TxSizing,
 )
 
 utxos = [
@@ -79,6 +74,11 @@ params = SelectionParams(
     target_sats=300,
     fee_rate_sat_per_vb=1.0,
     min_change_sats=1,
+    sizing=TxSizing(
+        base_overhead_vbytes=10.0,
+        recipient_output_vbytes=31.0,
+        change_output_vbytes=31.0,
+    ),
 )
 
 model = SimpleCoinSelectionModel(utxos, params)
@@ -86,8 +86,8 @@ solver = SimpleMILPSolver()
 
 solution = solver.solve(model)
 
-print(solution.selected_utxos)
-print(solution.total_fee_sats)
+print(solution.selected)
+print(solution.fee_sats)
 print(solution.change_sats)
 ```
 
@@ -106,10 +106,11 @@ UTXO(
 )
 ```
 
-Fee cost is computed as:
+The transaction fee is computed as:
 
 ```
-input_vbytes × fee_rate_sat_per_vb
+tx_vbytes = ceil(base_overhead + recipient_output + change_output + Σ input_vbytes)
+fee_sats  = ceil(tx_vbytes × fee_rate_sat_per_vb)
 ```
 
 ### Selection Parameters
@@ -117,12 +118,19 @@ input_vbytes × fee_rate_sat_per_vb
 ```python
 SelectionParams(
     target_sats: int,
-fee_rate_sat_per_vb: float,
-min_change_sats: int,
+    fee_rate_sat_per_vb: float,
+    min_change_sats: int,
+    sizing: TxSizing,
+)
+
+TxSizing(
+    base_overhead_vbytes: float,
+    recipient_output_vbytes: float,
+    change_output_vbytes: float,
 )
 ```
 
-These parameters fully define the optimisation problem.
+Together with the UTXOs, these parameters fully define the optimisation problem.
 
 ## 🧮 Optimisation Models
 
@@ -205,21 +213,8 @@ Recommended test categories:
 
 This project is **fully typed** and designed to work with `mypy`.
 
-If you see:
-
-```
-Skipping analyzing "pulp": missing library stubs
-```
-
-Recommended fix:
-
-```ini
-# mypy.ini
-[mypy-pulp]
-ignore_missing_imports = true
-```
-
-This keeps strict typing everywhere else.
+PuLP ships without type stubs, so `pyproject.toml` sets `ignore_missing_imports` for
+`pulp` only. Strict typing applies everywhere else.
 
 ## 🔐 Safety & Correctness
 
