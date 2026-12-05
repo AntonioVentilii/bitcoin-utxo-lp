@@ -13,6 +13,8 @@ the project's environment when run inside it.
 | `tests/test_simple_model.py`, `test_smoke.py` | Import and a minimal solve                                             |
 | `tests/test_simulation_coinselection.py` | The ported Core algorithms on cases by hand; BnB and CoinGrinder against every subset |
 | `tests/test_simulation_feerates.py`      | Parsing the API, saving and loading the fee rates, the saved file's shape   |
+| `tests/test_simulation_scenarios.py`     | Scenarios are reproducible, fundable, and follow the fee history           |
+| `tests/test_simulation_simulator.py`     | Transactions by hand; every algorithm conserves value on every scenario; the report |
 
 How tests are written here:
 

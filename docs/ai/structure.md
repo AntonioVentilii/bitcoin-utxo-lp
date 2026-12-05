@@ -12,6 +12,9 @@ canisters/     experimental IC canister wrapping the solver (see governance)
 simulation/    coin selection simulator, outside the published package
   coinselection.py  Bitcoin Core v29.0's algorithms ported, plus largest-first
   feerates.py       fetches (once) and loads the historical fee rates
+  scenarios.py      seeded synthetic deposits and payments over the fee history
+  simulator.py      the wallet: runs a scenario with one algorithm, builds each transaction
+  report.py         every algorithm on every scenario, as markdown tables
   data/             saved inputs: feerates_3y.csv, never edited by hand
 ```
 

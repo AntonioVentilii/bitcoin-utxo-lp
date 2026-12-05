@@ -34,3 +34,8 @@ In `simulation/` (not published; import from `simulation.<module>`):
 | `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:229` | The algorithms |
 | `choose_selection_result`                     | `coinselection.py:626`    | What the Core wallet does: every algorithm, least waste wins         |
 | `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |
+| `SCENARIOS`, `generate_scenario`             | `scenarios.py:59`, `scenarios.py:92` | The scenario specs and the seeded generator               |
+| `WITH_CHANGE`, `CHANGELESS`                   | `simulator.py:46`         | The P2WPKH `TxSizing` of the simulated transactions                  |
+| `selectors`                                   | `simulator.py:199`        | Every algorithm the report compares, the MILP included               |
+| `build_transaction`                           | `simulator.py:235`        | Fee and change of a payment from its inputs, the same for every algorithm |
+| `simulate`, `SimulationResult`                | `simulator.py:316`, `simulator.py:260` | One scenario with one algorithm, and its totals         |
