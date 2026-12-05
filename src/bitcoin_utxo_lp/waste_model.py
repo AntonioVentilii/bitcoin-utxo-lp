@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass, replace
 from typing import Sequence
 
@@ -15,18 +14,6 @@ DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB = 10.0
 # Bitcoin Core's floor for the discard fee rate (the dust relay fee): the rate
 # at which spending the change later is costed.
 DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB = 3.0
-
-
-@dataclass(frozen=True, slots=True)
-class WasteMILP:
-    """The problem WasteCoinSelectionModel.build returns, with its variables."""
-
-    problem: pulp.LpProblem
-    x: list[pulp.LpVariable]
-    has_change: pulp.LpVariable
-    excess: pulp.LpVariable
-    fee: pulp.LpVariable
-    vbytes: pulp.LpVariable
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,8 +47,13 @@ class WasteCoinSelectionModel:
     long_term_fee_rate_sat_per_vb: float = DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB
     discard_fee_rate_sat_per_vb: float = DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB
 
-    def _with_change(self) -> SimpleCoinSelectionModel:
-        return SimpleCoinSelectionModel(utxos=self.utxos, params=self.params)
+    def with_change_model(self) -> SimpleCoinSelectionModel:
+        """
+        The simple model of the transaction with a change output, which holds
+        at least one sat whatever min_change_sats allows.
+        """
+        params = replace(self.params, min_change_sats=self._min_change())
+        return SimpleCoinSelectionModel(utxos=self.utxos, params=params)
 
     def _without_change(self) -> SimpleCoinSelectionModel:
         sizing = replace(self.params.sizing, change_output_vbytes=0.0)
@@ -70,7 +62,8 @@ class WasteCoinSelectionModel:
         )
 
     def _validate(self) -> None:
-        self._with_change()._validate()
+        # The parameters as given: with_change_model() raises min_change_sats.
+        SimpleCoinSelectionModel(utxos=self.utxos, params=self.params)._validate()
         if self.long_term_fee_rate_sat_per_vb < 0:
             raise ValueError("long_term_fee_rate_sat_per_vb must be >= 0")
         if self.discard_fee_rate_sat_per_vb < 0:
@@ -138,7 +131,7 @@ class WasteCoinSelectionModel:
                 )
             )
 
-        fee, vbytes = self._with_change().evaluate_fee_and_vbytes(selected)
+        fee, vbytes = self.with_change_model().evaluate_fee_and_vbytes(selected)
         change = total_in - self.params.target_sats - fee
         if change >= self._min_change():
             options.append(
@@ -153,69 +146,78 @@ class WasteCoinSelectionModel:
 
         return min(options, key=lambda o: o.waste_sats, default=None)
 
-    def build(self) -> WasteMILP:
+    def build_with_change(
+        self,
+    ) -> tuple[
+        pulp.LpProblem,
+        list[pulp.LpVariable],
+        pulp.LpVariable,
+        pulp.LpVariable,
+        pulp.LpVariable,
+    ]:
         """
-        The exact problem. The waste and the changeless window are linear in
-        the selection with whole-sat coefficients, as evaluate() computes them,
-        and a binary decides whether the change output exists. With it, vbytes
-        and fee are integers bounded below by their real values, as in
-        SimpleCoinSelectionModel.build, so the change is checked against the
-        same rounded fee evaluate() reports. The objective value is the waste.
+        The exact problem for transactions with a change output, as
+        (problem, x_vars, change_var, fee_var, vbytes_var): the constraints of
+        with_change_model().build(), whose rounded fee leaves at least the
+        minimum change, with the waste as objective. Its value is the waste.
         """
         self._validate()
-        with_change = self._with_change()
-        p = self.params
-        x, input_vb_expr, total_in_expr = with_change._selection_vars()
+        with_change = self.with_change_model()
+        prob, x, change, fee, vbytes = with_change.build()
 
-        prob = pulp.LpProblem("coin_selection_waste", pulp.LpMinimize)
-        has_change = pulp.LpVariable("has_change", cat=pulp.LpBinary)
-        excess = pulp.LpVariable("excess_sats", lowBound=0, cat=pulp.LpInteger)
-        vbytes = pulp.LpVariable("tx_vbytes", lowBound=0, cat=pulp.LpInteger)
-        fee = pulp.LpVariable("fee_sats", lowBound=0, cat=pulp.LpInteger)
-
-        input_fees = [self._input_fee(u) for u in self.utxos]
-        long_term_fees = [self._long_term_fee(u) for u in self.utxos]
-        effective_value = pulp.lpSum(
-            [(u.value_sats - f) * x_i for u, f, x_i in zip(self.utxos, input_fees, x)]
-        )
-        selection_excess = effective_value - p.target_sats - self._fixed_fee()
-        cost_of_change = self.cost_of_change()
-        min_change = self._min_change()
-
-        # Big-M bounds: whatever is selected, the selection excess lies in
-        # [-low, high], and the fee with change, on its ceiling, below max_fee.
-        high = max(sum(u.value_sats for u in self.utxos) - p.target_sats, 0)
-        low = p.target_sats + self._fixed_fee() + sum(input_fees)
+        # The change is continuous here, whole through the balance: as an
+        # integer of billions of sats, CBC's integrality tolerance blurs its
+        # last sats, and it proved worse selections optimal or called feasible
+        # ones infeasible. The fee is no longer minimised, so bound it and the
+        # size by their values with every UTXO: left free, they drift to sizes
+        # where the same tolerances blur whole sats.
+        change.cat = pulp.LpContinuous
         all_vbytes = with_change.fixed_vbytes() + sum(
             u.input_vbytes for u in self.utxos
         )
-        max_fee = math.ceil(p.fee_rate_sat_per_vb * (all_vbytes + 1)) + 1
+        fee.upBound, vbytes.upBound = round_fee_and_vbytes(
+            self.params.fee_rate_sat_per_vb, all_vbytes
+        )
 
-        # With a change output, the transaction's rounded fee leaves at least
-        # the minimum change.
-        prob += (vbytes >= with_change.fixed_vbytes() + input_vb_expr), "vbytes_ceil"
-        prob += (fee >= p.fee_rate_sat_per_vb * vbytes), "fee_ceil"
-        change_relief = (min_change + p.target_sats + max_fee) * (1 - has_change)
+        prob.setObjective(self._input_waste(x) + self.cost_of_change())
+        return prob, x, change, fee, vbytes
+
+    def build_changeless(self) -> tuple[pulp.LpProblem, list[pulp.LpVariable]]:
+        """
+        The exact problem for transactions without a change output, as
+        (problem, x_vars): the excess lies between 0 and the cost of change
+        and goes to the miners. Every coefficient is a whole number of sats,
+        as evaluate() computes them. Its value is the waste.
+        """
+        self._validate()
+        p = self.params
+        prob = pulp.LpProblem("coin_selection_changeless", pulp.LpMinimize)
+        x, _, _ = self.with_change_model()._selection_vars()
+
+        effective_value = pulp.lpSum(
+            [(u.value_sats - self._input_fee(u)) * x_i for u, x_i in zip(self.utxos, x)]
+        )
+        # One variable bounded by the window, not the same sum bounded twice:
+        # CBC 2.10's preprocessing can call that pair of rows infeasible when
+        # a selection fits between them. Whole for whole-number selections.
+        excess = pulp.LpVariable(
+            "excess_sats", lowBound=0, upBound=self.cost_of_change()
+        )
         prob += (
-            (total_in_expr - p.target_sats - fee >= min_change - change_relief),
-            "min_change",
+            (excess == effective_value - p.target_sats - self._fixed_fee()),
+            "excess",
         )
 
-        # Without one, the excess lies in [0, cost of change] and counts as
-        # waste; with one, excess is 0.
-        prob += (selection_excess >= -low * has_change), "excess_not_negative"
-        prob += (
-            (selection_excess <= cost_of_change + high * has_change),
-            "max_excess",
-        )
-        prob += (excess >= selection_excess - high * has_change), "excess_counted"
+        prob.setObjective(self._input_waste(x) + excess)
+        return prob, x
 
-        input_waste = pulp.lpSum(
-            [(f - lt) * x_i for f, lt, x_i in zip(input_fees, long_term_fees, x)]
+    def _input_waste(self, x: Sequence[pulp.LpVariable]) -> pulp.LpAffineExpression:
+        return pulp.lpSum(
+            [
+                (self._input_fee(u) - self._long_term_fee(u)) * x_i
+                for u, x_i in zip(self.utxos, x)
+            ]
         )
-        prob += input_waste + cost_of_change * has_change + excess, "minimise_waste"
-
-        return WasteMILP(prob, x, has_change, excess, fee, vbytes)
 
     def build_seed(self) -> tuple[pulp.LpProblem, list[pulp.LpVariable]]:
         """
@@ -224,9 +226,9 @@ class WasteCoinSelectionModel:
         least min_change_sats, so they are valid here too.
         """
         self._validate()
-        return self._with_change().build_seed()
+        return self.with_change_model().build_seed()
 
     def greedy_seed(self) -> list[UTXO] | None:
         """The stand-in for build_seed() without CBC, for the same reason."""
         self._validate()
-        return self._with_change().greedy_seed()
+        return self.with_change_model().greedy_seed()

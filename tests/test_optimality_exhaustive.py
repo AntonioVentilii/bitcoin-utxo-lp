@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import random
 from dataclasses import dataclass
 
 import pytest
@@ -196,7 +197,12 @@ DISCARD_RATE = 3.0
 CHANGE_SPEND_VBYTES = 68.0
 
 
-def _waste_by_hand(params: SelectionParams, selected: list[UTXO]) -> int | None:
+def _waste_by_hand(
+    params: SelectionParams,
+    selected: list[UTXO],
+    long_term_rate: float = LONG_TERM_RATE,
+    discard_rate: float = DISCARD_RATE,
+) -> int | None:
     rate = params.fee_rate_sat_per_vb
     sizing = params.sizing
     fixed = sizing.base_overhead_vbytes + sizing.recipient_output_vbytes
@@ -206,11 +212,11 @@ def _waste_by_hand(params: SelectionParams, selected: list[UTXO]) -> int | None:
         return math.ceil(fee_rate * math.ceil(vbytes))
 
     input_waste = sum(
-        fee(rate, u.input_vbytes) - fee(LONG_TERM_RATE, u.input_vbytes)
+        fee(rate, u.input_vbytes) - fee(long_term_rate, u.input_vbytes)
         for u in selected
     )
     cost_of_change = fee(rate, sizing.change_output_vbytes) + fee(
-        DISCARD_RATE, CHANGE_SPEND_VBYTES
+        discard_rate, CHANGE_SPEND_VBYTES
     )
     effective_value = sum(u.value_sats - fee(rate, u.input_vbytes) for u in selected)
     excess = effective_value - params.target_sats - fee(rate, fixed)
@@ -275,3 +281,156 @@ def test_exhaustive_least_waste_small_instance(
     assert res.is_optimal
     assert _waste_by_hand(params, list(res.selected)) == best
     assert res.total_input_sats == target_sats + res.fee_sats + res.change_sats
+
+
+# A wallet worth hundreds of bitcoin, drawn from a fixed seed: inputs of 1 to
+# 500 BTC, so a whole sat is a relative step near 1e-11. Half the targets are
+# met by some subset with no change output. On such values CBC's tolerances
+# once let the waste solver prove a worse selection optimal, or call a feasible
+# problem infeasible, through an integer change of billions of sats and the
+# big-M bounds of one problem for both transaction shapes.
+def _large_wallet(seed: int) -> tuple[list[UTXO], SelectionParams]:
+    rng = random.Random(seed)
+    utxos = [
+        UTXO(
+            f"{i:064x}",
+            i,
+            rng.randint(10**8, 5 * 10**10),
+            rng.choice([57.5, 67.75, 68.0, 91.0, 148.0]),
+        )
+        for i in range(8)
+    ]
+    fee_rate = rng.choice([1.1, 3.7, 5.0, 9.99, 12.3, 25.0])
+    sizing = TxSizing(
+        base_overhead_vbytes=10.5,
+        recipient_output_vbytes=rng.choice([31.0, 43.0]),
+        change_output_vbytes=rng.choice([31.0, 43.0]),
+    )
+    if rng.random() < 0.5:
+        subset = rng.sample(utxos, rng.randint(1, len(utxos)))
+        effective_value = sum(
+            u.value_sats - math.ceil(fee_rate * math.ceil(u.input_vbytes))
+            for u in subset
+        )
+        fixed_fee = math.ceil(
+            fee_rate
+            * math.ceil(sizing.base_overhead_vbytes + sizing.recipient_output_vbytes)
+        )
+        target = effective_value - fixed_fee - rng.randint(0, 200)
+    else:
+        target = rng.randint(1, sum(u.value_sats for u in utxos) // 2)
+    params = SelectionParams(
+        target_sats=target,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=rng.choice([0, 294, 546]),
+        sizing=sizing,
+    )
+    return utxos, params
+
+
+# Long-term and discard rates other than the defaults, so a model that ignored
+# them would fail.
+@pytest.mark.parametrize("seed", range(40))
+def test_exhaustive_least_waste_large_values(seed: int) -> None:
+    utxos, params = _large_wallet(seed)
+    long_term_rate, discard_rate = 7.0, 2.0
+    wastes = [
+        _waste_by_hand(
+            params,
+            [u for u, take in zip(utxos, bits) if take],
+            long_term_rate,
+            discard_rate,
+        )
+        for bits in itertools.product([False, True], repeat=len(utxos))
+    ]
+    best = min(w for w in wastes if w is not None)
+
+    model = WasteCoinSelectionModel(
+        utxos=utxos,
+        params=params,
+        change_spend_vbytes=CHANGE_SPEND_VBYTES,
+        long_term_fee_rate_sat_per_vb=long_term_rate,
+        discard_fee_rate_sat_per_vb=discard_rate,
+    )
+    res = WasteMILPSolver(time_limit_seconds=10).solve(model)
+
+    assert res.is_optimal
+    assert (
+        _waste_by_hand(params, list(res.selected), long_term_rate, discard_rate) == best
+    )
+    assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats
+
+
+# Instances CBC once solved wrong, each a selection a step from the optimum:
+# - CBC 2.10, warm-started from the seed (waste 514), cut off the optimum 511
+#   at the root and stopped as "Optimal";
+# - CBC 2.10's preprocessing called the changeless window infeasible when it
+#   was written as the same sum bounded twice; UTXOs 1 and 6 fit it (374).
+@pytest.mark.parametrize(
+    ("inputs", "target_sats", "fee_rate", "min_change_sats", "sizing", "best"),
+    [
+        (
+            [
+                (864_655, 67.75),
+                (771_161, 148.0),
+                (383_873, 148.0),
+                (861_928, 68.0),
+                (343_465, 57.5),
+                (676_621, 57.5),
+                (702_769, 100.0),
+                (878_858, 57.5),
+            ],
+            819_147,
+            9.99,
+            546,
+            TxSizing(10.5, 31.0, 31.0),
+            511,
+        ),
+        (
+            [
+                (468_754, 68.0),
+                (353_488, 68.0),
+                (374_182, 100.0),
+                (103_951, 148.0),
+                (941_137, 57.5),
+                (409_509, 91.0),
+                (512_614, 68.0),
+                (523_785, 57.5),
+                (785_863, 91.0),
+            ],
+            863_938,
+            10.0,
+            294,
+            TxSizing(11.0, 32.0, 43.0),
+            374,
+        ),
+    ],
+)
+def test_exhaustive_least_waste_cases_cbc_once_got_wrong(
+    inputs: list[tuple[int, float]],
+    target_sats: int,
+    fee_rate: float,
+    min_change_sats: int,
+    sizing: TxSizing,
+    best: int,
+) -> None:
+    utxos = [UTXO(f"{i:064x}", i, v, vb) for i, (v, vb) in enumerate(inputs)]
+    params = SelectionParams(
+        target_sats=target_sats,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=min_change_sats,
+        sizing=sizing,
+    )
+    wastes = [
+        _waste_by_hand(params, [u for u, take in zip(utxos, bits) if take])
+        for bits in itertools.product([False, True], repeat=len(utxos))
+    ]
+    assert min(w for w in wastes if w is not None) == best
+
+    model = WasteCoinSelectionModel(
+        utxos=utxos, params=params, change_spend_vbytes=CHANGE_SPEND_VBYTES
+    )
+    res = WasteMILPSolver(time_limit_seconds=10).solve(model)
+
+    assert res.is_optimal
+    assert _waste_by_hand(params, list(res.selected)) == best
