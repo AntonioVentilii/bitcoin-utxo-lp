@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Callable, Sequence
 
 import pulp
 
@@ -25,7 +25,10 @@ class SimpleMILPSolver:
       - With a time limit, the best solution found so far is returned with
         is_optimal=False when the solver could not prove it optimal in time.
         The limit is shared by the seed pass and the exact model; building
-        the models for very large UTXO sets takes extra time on top.
+        the models for very large UTXO sets takes extra time on top. When
+        CBC finds nothing in time, the model's greedy seed stands in, so a
+        set that can fund the payment with the seed's margin always gets a
+        selection.
     """
 
     time_limit_seconds: int | None = None
@@ -37,7 +40,9 @@ class SimpleMILPSolver:
             model = model.as_single_payment()
 
         deadline = _deadline(self.time_limit_seconds)
-        seed = _seed_selection(model.utxos, model.build_seed(), deadline)
+        seed = _seed_selection(
+            model.utxos, model.build_seed(), model.greedy_seed, deadline
+        )
 
         prob, x_vars, change_var, fee_var, vbytes_var = model.build()
         if seed is not None:
@@ -91,7 +96,9 @@ class WasteMILPSolver:
 
     def solve(self, model: WasteCoinSelectionModel) -> SelectionResult:
         deadline = _deadline(self.time_limit_seconds)
-        seed = _seed_selection(model.utxos, model.build_seed(), deadline)
+        seed = _seed_selection(
+            model.utxos, model.build_seed(), model.greedy_seed, deadline
+        )
         seed_evaluation = None if seed is None else model.evaluate(seed)
 
         milp = model.build()
@@ -140,15 +147,22 @@ def _deadline(time_limit_seconds: int | None) -> float | None:
 def _seed_selection(
     utxos: Sequence[UTXO],
     seed_problem: tuple[pulp.LpProblem, list[pulp.LpVariable]],
+    greedy_seed: Callable[[], list[UTXO] | None],
     deadline: float | None,
 ) -> list[UTXO] | None:
+    """
+    The seed problem's selection, or the greedy one when CBC finds none in
+    the time left: on a very large set the time limit can run out during
+    CBC's presolve, and without a seed the exact pass then has no time
+    either, so the solve would end with no selection at all.
+    """
     prob, x_vars = seed_problem
     time_left = _remaining_seconds(deadline)
     if time_left is not None and time_left <= 0:
-        return None
+        return greedy_seed()
     prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=time_left))
     if prob.sol_status not in _FOUND:
-        return None
+        return greedy_seed()
     return _read_selection(utxos, x_vars)
 
 

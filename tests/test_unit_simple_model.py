@@ -181,10 +181,76 @@ def test_time_limited_feasible_selection_is_returned_not_optimal(
     assert res.change_sats == 560
 
 
+@pytest.mark.parametrize("fee_rate", [1.0, 3.7, 12.3])
+def test_greedy_seed_is_valid_after_rounding(fee_rate: float) -> None:
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=s)
+        for i, (v, s) in enumerate(
+            [(50_000, 67.75), (30_000, 57.5), (20_000, 91.0), (8_000, 148.0)]
+        )
+    ]
+    params = SelectionParams(
+        target_sats=60_000,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+    model = SimpleCoinSelectionModel(utxos, params)
+
+    selected = model.greedy_seed()
+
+    assert selected
+    fee_sats, _ = model.evaluate_fee_and_vbytes(selected)
+    total_in = sum(u.value_sats for u in selected)
+    assert total_in - params.target_sats - fee_sats >= params.min_change_sats
+
+
+def test_greedy_seed_is_none_when_the_set_cannot_fund() -> None:
+    utxos = [UTXO(txid="a" * 64, vout=0, value_sats=1000, input_vbytes=68.0)]
+    params = SelectionParams(
+        target_sats=5_000,
+        fee_rate_sat_per_vb=1.0,
+        min_change_sats=1,
+        sizing=_default_sizing(),
+    )
+
+    assert SimpleCoinSelectionModel(utxos, params).greedy_seed() is None
+
+
+def test_time_limit_before_cbc_finds_any_selection_returns_the_greedy_seed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # What examples/large_number_of_utxos.py hit: on 100,000 UTXOs CBC spends
+    # the shared limit presolving the seed problem and finds nothing, and the
+    # exact pass then has no time left.
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=10_000, input_vbytes=68.0)
+        for i in range(3)
+    ]
+    params = SelectionParams(
+        target_sats=15_000,
+        fee_rate_sat_per_vb=1.0,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+    _stop_cbc_with(monkeypatch, pulp.LpSolutionNoSolutionFound)
+
+    res = SimpleMILPSolver(time_limit_seconds=1).solve(
+        SimpleCoinSelectionModel(utxos, params)
+    )
+
+    assert not res.is_optimal
+    assert len(res.selected) == 2
+    assert res.fee_sats == 72 + 2 * 68
+    assert res.change_sats == 20_000 - 15_000 - res.fee_sats
+
+
 def test_time_limit_without_any_selection_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    utxo = UTXO(txid="a" * 64, vout=0, value_sats=1000, input_vbytes=68.0)
+    # 442 sats fund the exact model (fee 140, change 2) but not the seed's
+    # rounding margin, so the greedy seed has nothing to stand in with either.
+    utxo = UTXO(txid="a" * 64, vout=0, value_sats=442, input_vbytes=68.0)
     params = SelectionParams(
         target_sats=300,
         fee_rate_sat_per_vb=1.0,
