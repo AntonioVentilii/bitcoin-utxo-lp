@@ -15,7 +15,7 @@ class SimpleCoinSelectionModel:
     Simple model:
       - always includes a change output
       - enforces change >= min_change_sats
-      - minimises fee (equivalently minimises total input vbytes)
+      - minimises the integer fee, then the integer vbytes
     """
 
     utxos: Sequence[UTXO]
@@ -33,23 +33,8 @@ class SimpleCoinSelectionModel:
             + p.sizing.change_output_vbytes
         )
 
-    def build(
-        self,
-    ) -> tuple[
-        pulp.LpProblem,
-        list[pulp.LpVariable],
-        pulp.LpVariable,
-        pulp.LpAffineExpression,
-        pulp.LpAffineExpression,
-    ]:
-        """
-        Builds and returns:
-          (problem, x_vars, change_var, fee_expr, vbytes_expr)
-        where x_vars is a list aligned with self.utxos.
-        """
-
+    def _validate(self) -> None:
         p = self.params
-
         if p.target_sats < 0:
             raise ValueError("target_sats must be >= 0")
         if p.min_change_sats < 0:
@@ -59,43 +44,108 @@ class SimpleCoinSelectionModel:
         if not self.utxos:
             raise ValueError("No UTXOs provided")
 
-        # Problem
-        prob = pulp.LpProblem("coin_selection_simple", pulp.LpMinimize)
-
-        # Decision variables: x_i in {0,1}
+    def _selection_vars(
+        self,
+    ) -> tuple[list[pulp.LpVariable], pulp.LpAffineExpression, pulp.LpAffineExpression]:
+        """Binary x_i per UTXO, with sum(s_i * x_i) and sum(v_i * x_i)."""
         x = [
             pulp.LpVariable(f"x_{i}", lowBound=0, upBound=1, cat=pulp.LpBinary)
             for i in range(len(self.utxos))
         ]
+        input_vb_expr = pulp.lpSum(
+            [u.input_vbytes * x_i for u, x_i in zip(self.utxos, x)]
+        )
+        total_in_expr = pulp.lpSum(
+            [u.value_sats * x_i for u, x_i in zip(self.utxos, x)]
+        )
+        return x, input_vb_expr, total_in_expr
+
+    def build(
+        self,
+    ) -> tuple[
+        pulp.LpProblem,
+        list[pulp.LpVariable],
+        pulp.LpVariable,
+        pulp.LpVariable,
+        pulp.LpVariable,
+    ]:
+        """
+        Builds and returns:
+          (problem, x_vars, change_var, fee_var, vbytes_var)
+        where x_vars is a list aligned with self.utxos.
+
+        vbytes and fee are integer variables, so the solver optimises the same
+        rounded figures that evaluate_fee_and_vbytes reports: the balance is an
+        equation between integers and holds for any fee rate.
+        """
+        self._validate()
+        p = self.params
+
+        prob = pulp.LpProblem("coin_selection_simple", pulp.LpMinimize)
+        x, input_vb_expr, total_in_expr = self._selection_vars()
 
         # Change (integer sats)
         change = pulp.LpVariable("change_sats", lowBound=0, cat=pulp.LpInteger)
 
-        # vbytes = fixed + sum(s_i * x_i)
-        fixed_vb = self.fixed_vbytes()
-        input_vb_expr = pulp.lpSum(
-            [u.input_vbytes * x_i for u, x_i in zip(self.utxos, x)]
-        )
-        vbytes_expr = fixed_vb + input_vb_expr
+        # vbytes = ceil(fixed + sum(s_i * x_i)): minimisation pushes the integer
+        # down onto the ceiling.
+        vbytes = pulp.LpVariable("tx_vbytes", lowBound=0, cat=pulp.LpInteger)
+        prob += (vbytes >= self.fixed_vbytes() + input_vb_expr), "vbytes_ceil"
 
-        # Fee = feerate * vbytes
-        fee_expr = (p.fee_rate_sat_per_vb) * vbytes_expr
+        # fee = ceil(feerate * vbytes), same reasoning.
+        fee = pulp.LpVariable("fee_sats", lowBound=0, cat=pulp.LpInteger)
+        prob += (fee >= p.fee_rate_sat_per_vb * vbytes), "fee_ceil"
 
         # Balance equality:
         # sum(v_i * x_i) = target + change + fee
-        total_in_expr = pulp.lpSum(
-            [u.value_sats * x_i for u, x_i in zip(self.utxos, x)]
-        )
-        prob += (total_in_expr == p.target_sats + change + fee_expr), "balance"
+        prob += (total_in_expr == p.target_sats + change + fee), "balance"
 
         # Enforce dust / min change (because change output always exists)
         prob += (change >= p.min_change_sats), "min_change"
 
-        # Objective: minimise fee
-        # (same as minimise sum(input vbytes) since others are constant)
-        prob += fee_expr, "minimise_fee"
+        # Objective: minimise fee, then vbytes among equal fees. The vbytes
+        # weight stays below 1 sat over the whole range, so it never outweighs
+        # a whole sat of fee.
+        max_vbytes = math.ceil(
+            self.fixed_vbytes() + sum(u.input_vbytes for u in self.utxos)
+        )
+        prob += fee + vbytes * (1.0 / (max_vbytes + 1)), "minimise_fee"
 
-        return prob, x, change, fee_expr, vbytes_expr
+        return prob, x, change, fee, vbytes
+
+    def build_seed(self) -> tuple[pulp.LpProblem, list[pulp.LpVariable]]:
+        """
+        Builds a quick first pass for build(), as (problem, x_vars).
+
+        On large UTXO sets CBC can run out of time on build() before finding
+        any selection, because of its integer fee and vbytes. This problem has
+        only the binaries: the fee stays continuous and the balance keeps a
+        margin wide enough to absorb both roundings, so every selection it
+        finds is valid for build() and can seed it. It may miss selections
+        that need those last few sats, so it never replaces build().
+        """
+        self._validate()
+        p = self.params
+
+        prob = pulp.LpProblem("coin_selection_seed", pulp.LpMinimize)
+        x, input_vb_expr, total_in_expr = self._selection_vars()
+
+        # With V the exact vbytes, ceil(V) < V + 1, so the rounded fee
+        # ceil(feerate * ceil(V)) stays below feerate * V + feerate + 1.
+        fee_upper = (
+            p.fee_rate_sat_per_vb * (self.fixed_vbytes() + input_vb_expr)
+            + p.fee_rate_sat_per_vb
+            + 1
+        )
+        prob += (
+            total_in_expr >= p.target_sats + p.min_change_sats + fee_upper
+        ), "balance_with_rounding_margin"
+
+        # The rounded fee only grows with the vbytes, so fewer vbytes is a fee
+        # no higher.
+        prob += input_vb_expr, "minimise_vbytes"
+
+        return prob, x
 
     def evaluate_fee_and_vbytes(self, selected: Sequence[UTXO]) -> tuple[int, int]:
         """

@@ -4,6 +4,8 @@ import itertools
 import math
 from dataclasses import dataclass
 
+import pytest
+
 from bitcoin_utxo_lp import (
     UTXO,
     SelectionParams,
@@ -83,23 +85,31 @@ def _best_by_exhaustive_search(
     return best_obj, best_sel
 
 
-def test_exhaustive_optimality_small_instance() -> None:
+# Fractional fee rates and input sizes (P2WPKH is 67.75 vB) are the usual case
+# in practice: the model must stay feasible and optimal with them.
+@pytest.mark.parametrize(
+    ("fee_rate", "p2wpkh_vbytes"),
+    [(3.0, 68.0), (3.7, 67.75), (12.3, 67.75), (0.5, 67.75)],
+)
+def test_exhaustive_optimality_small_instance(
+    fee_rate: float, p2wpkh_vbytes: float
+) -> None:
     utxos = [
-        UTXO("a" * 64, 0, 40_000, 68.0),
-        UTXO("b" * 64, 1, 30_000, 68.0),
+        UTXO("a" * 64, 0, 40_000, p2wpkh_vbytes),
+        UTXO("b" * 64, 1, 30_000, p2wpkh_vbytes),
         UTXO("c" * 64, 2, 25_000, 58.0),
         UTXO("d" * 64, 3, 12_000, 91.0),
-        UTXO("e" * 64, 4, 60_000, 68.0),
+        UTXO("e" * 64, 4, 60_000, p2wpkh_vbytes),
         UTXO("f" * 64, 5, 15_000, 148.0),
-        UTXO("0" * 64, 6, 18_000, 68.0),
+        UTXO("0" * 64, 6, 18_000, p2wpkh_vbytes),
         UTXO("1" * 64, 7, 22_000, 58.0),
         UTXO("2" * 64, 8, 9_000, 91.0),
-        UTXO("3" * 64, 9, 50_000, 68.0),
+        UTXO("3" * 64, 9, 50_000, p2wpkh_vbytes),
     ]
 
     params = SelectionParams(
         target_sats=95_000,
-        fee_rate_sat_per_vb=3.0,
+        fee_rate_sat_per_vb=fee_rate,
         min_change_sats=546,
         sizing=TxSizing(
             base_overhead_vbytes=10.0,
@@ -114,5 +124,6 @@ def test_exhaustive_optimality_small_instance() -> None:
         SimpleCoinSelectionModel(utxos=utxos, params=params)
     )
 
+    assert res.is_optimal
     assert res.fee_sats == best_obj.fee_sats
     assert res.tx_vbytes == best_obj.tx_vbytes

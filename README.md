@@ -136,43 +136,44 @@ Together with the UTXOs, these parameters fully define the optimisation problem.
 
 ### SimpleCoinSelectionModel
 
-Encodes the selection problem as a linear or mixed-integer program:
+Encodes the selection problem as a mixed-integer program:
 
 * Binary variable per UTXO (`x_i ∈ {0,1}`)
+* Integer variables for the change, the transaction vbytes and the fee, so the
+  model optimises the same rounded figures the result reports
 * Constraints:
 
-    * selected_value − fees ≥ target
-    * change ≥ min_change
+    * selected_value = target + change + fee
+    * change ≥ min_change (a change output is always created)
 * Objective:
 
-    * minimise weighted sum of:
+    * minimise the fee, then the vbytes among equal fees
 
-        * fees
-        * change
-        * number of inputs
-
-The model is **solver-agnostic**.
+The model is built with PuLP and does not depend on a specific solver.
 
 ### Solvers
 
 #### SimpleMILPSolver
 
-* Uses integer decision variables
-* Guarantees **globally optimal** solutions
-* Suitable for wallets, batching, and backtesting
-
-(An LP-relaxed solver can be added later for heuristics.)
+* Solves the model with CBC, seeded by a quick first pass (`build_seed`) that finds a
+  valid selection fast even on very large UTXO sets
+* Raises `RuntimeError` when no selection can fund the target
+* With `time_limit_seconds`, returns the best selection found when time runs out;
+  `is_optimal` tells whether the solver proved it optimal. The limit is shared by both passes;
+  building the models for very large UTXO sets takes extra time on top
 
 ## 📤 Solution Object
 
 The solver returns a structured result:
 
 ```python
-solution.selected_utxos
+solution.selected           # tuple of chosen UTXOs
 solution.total_input_sats
-solution.total_fee_sats
+solution.total_output_sats  # recipient + change
+solution.fee_sats
 solution.change_sats
-solution.is_optimal
+solution.tx_vbytes
+solution.is_optimal         # False if a time limit stopped the search early
 ```
 
 This makes it easy to:

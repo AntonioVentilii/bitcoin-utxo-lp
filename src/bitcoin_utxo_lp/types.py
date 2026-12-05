@@ -47,6 +47,7 @@ class SelectionResult:
     change_sats: int
     fee_sats: int
     tx_vbytes: int
+    is_optimal: bool  # False when a time limit stopped the search early
 
     @property
     def total_input_sats(self) -> int:
