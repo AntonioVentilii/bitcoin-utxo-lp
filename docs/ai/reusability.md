@@ -11,15 +11,23 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `Payment`                                     | `types.py:43`             | One recipient of a batch: amount in sats, output size in vbytes      |
 | `BatchSelectionParams`                        | `types.py:51`             | Payments, fee rate, minimum change, overhead and change output for one batch |
 | `SelectionResult`                             | `types.py:62`             | Selected UTXOs, change, fee, vbytes, `is_optimal`; `total_input_sats`, `total_output_sats` |
-| `SimpleCoinSelectionModel`                    | `model.py:13`             | The single-payment model with a change output                        |
-| `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:28`             | Overhead plus both outputs, in vbytes                                |
-| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:151`       | Rounded vbytes and fee for any selection: the only fee formula       |
-| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:63`, `model.py:116` | The exact MILP and the fast seed problem                        |
-| `BatchCoinSelectionModel`                     | `model.py:164`            | Several payments and one change output in one transaction            |
-| `BatchCoinSelectionModel.as_single_payment`   | `model.py:177`            | The single-payment model for the summed amounts and output sizes     |
-| `SimpleMILPSolver`                            | `solver.py:16`            | Solves either model with CBC within an optional time limit           |
-| `_read_selection` (private)                   | `solver.py:122`           | The UTXOs whose binary variable is set                               |
-| `_remaining_seconds` (private)                | `solver.py:116`           | Time left before a deadline                                          |
+| `WasteEvaluation`                             | `types.py:82`             | The transaction a selection makes under the waste model: change, excess, fee, vbytes, waste |
+| `round_fee_and_vbytes` (private to the package) | `model.py:12`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
+| `SimpleCoinSelectionModel`                    | `model.py:23`             | The single-payment model with a change output                        |
+| `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:34`             | Overhead plus both outputs, in vbytes                                |
+| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:157`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
+| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:69`, `model.py:122` | The exact MILP and the fast seed problem                        |
+| `BatchCoinSelectionModel`                     | `model.py:167`            | Several payments and one change output in one transaction            |
+| `BatchCoinSelectionModel.as_single_payment`   | `model.py:180`            | The single-payment model for the summed amounts and output sizes     |
+| `WasteCoinSelectionModel`                     | `waste_model.py:33`       | Minimises Bitcoin Core's waste metric, with or without a change output |
+| `WasteCoinSelectionModel.evaluate`            | `waste_model.py:113`      | The least-waste transaction a selection funds, or None               |
+| `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:103`      | Change output fee now plus its spend at the discard rate             |
+| `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:14`, `waste_model.py:17` | Bitcoin Core's defaults for the waste model's rates |
+| `SimpleMILPSolver`                            | `solver.py:17`            | Solves the simple and batch models with CBC within an optional time limit |
+| `WasteMILPSolver`                             | `solver.py:80`            | Solves the waste model with the same time limit, seed and `is_optimal` |
+| `_seed_selection`, `_solve_exact` (private)   | `solver.py:140`, `solver.py:155` | The seed pass and the exact pass with its fallback, shared by both solvers |
+| `_read_selection` (private)                   | `solver.py:192`           | The UTXOs whose binary variable is set                               |
+| `_remaining_seconds` (private)                | `solver.py:186`           | Time left before a deadline                                          |
 | `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:19` | The 10 / 31 / 31 vbytes sizing the tests use              |
 | `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:146` | Replays a CBC early stop with a given `sol_status`       |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |

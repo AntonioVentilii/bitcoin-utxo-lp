@@ -1,7 +1,7 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from .model import BatchCoinSelectionModel, SimpleCoinSelectionModel
-from .solver import SimpleMILPSolver
+from .solver import SimpleMILPSolver, WasteMILPSolver
 from .types import (
     UTXO,
     BatchSelectionParams,
@@ -9,6 +9,12 @@ from .types import (
     SelectionParams,
     SelectionResult,
     TxSizing,
+    WasteEvaluation,
+)
+from .waste_model import (
+    DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB,
+    DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB,
+    WasteCoinSelectionModel,
 )
 
 try:
@@ -24,7 +30,12 @@ __all__ = [
     "Payment",
     "BatchSelectionParams",
     "SelectionResult",
+    "WasteEvaluation",
     "SimpleCoinSelectionModel",
     "BatchCoinSelectionModel",
+    "WasteCoinSelectionModel",
     "SimpleMILPSolver",
+    "WasteMILPSolver",
+    "DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB",
+    "DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB",
 ]
