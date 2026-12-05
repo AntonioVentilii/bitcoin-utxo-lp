@@ -229,7 +229,8 @@ excess         = Σ (value − fee now) of the inputs − target − fee of over
 Each input's fees are rounded up on their own, as Bitcoin Core does. The default rates are exported as
 `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB` and `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB`.
 
-* A binary decides whether the change output exists. Without it the excess must lie
+* Two problems, one without a change output (`build_changeless`) and one with it
+  (`build_with_change`), and the lesser waste wins. Without it the excess must lie
   between 0 and the cost of change, Bitcoin Core's Branch and Bound window, and goes to
   the miners: `change_sats` is 0 and `fee_sats` is everything above the target
 * With it, the change is at least `min_change_sats`
@@ -263,6 +264,9 @@ to spend later. Use this model when the wallet's whole life matters, not one pay
 
 * Solves `WasteCoinSelectionModel` the same way, with the same time limit, seed pass and
   `is_optimal`; the result is the least-waste transaction the selection funds
+* Runs the changeless problem and the one with change, and keeps the lesser waste; ties
+  go to the transaction without change. `is_optimal` needs both proven: optimal, or
+  without any selection
 
 ## 📤 Solution Object
 

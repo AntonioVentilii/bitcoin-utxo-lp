@@ -9,7 +9,7 @@ the project's environment when run inside it.
 | `tests/test_unit_simple_model.py`        | Known cases by hand, fractional fee rates, the seed pass and the greedy seed, time-limit paths |
 | `tests/test_batch_model.py`              | Batches by hand, their invariants, invalid batches, batch against one by one |
 | `tests/test_waste_model.py`              | The waste model by hand: consolidation, one input, changeless, its limit, rounding, time limit |
-| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates, for one payment and for batches of 2 and 3; the waste solver's waste, written out again in the test, equals the best of every subset |
+| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates, for one payment and for batches of 2 and 3; the waste solver's waste, written out again in the test, equals the best of every subset; the waste solver also on 40 random wallets of 1 to 500 BTC per input and on cases CBC once got wrong |
 | `tests/test_cases_v1.py`                 | Invariants on the saved fixture cases                                       |
 | `tests/test_properties_hypothesis.py`    | Invariants on random cases (Hypothesis)                                     |
 | `tests/test_simple_model.py`, `test_smoke.py` | Import and a minimal solve                                             |
@@ -28,6 +28,7 @@ How tests are written here:
 - A real time limit is not reproducible. To test a time-limited path, replay what PuLP
   reports with `_stop_cbc_with` (`tests/test_unit_simple_model.py:146`) or a monkeypatched
   `pulp.LpProblem.solve`.
-- A change to what the solver selects adds its case to the exhaustive test.
+- A change to what the solver selects adds its case to the exhaustive test. A case CBC
+  got wrong goes in as it was found, with what went wrong in a comment.
 - Reuse `_default_sizing` in `tests/test_unit_simple_model.py` rather than writing the
   sizing again.

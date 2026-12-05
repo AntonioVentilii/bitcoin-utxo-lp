@@ -7,7 +7,7 @@ from typing import Callable, Sequence
 import pulp
 
 from .model import BatchCoinSelectionModel, SimpleCoinSelectionModel
-from .types import UTXO, SelectionResult
+from .types import UTXO, SelectionResult, WasteEvaluation
 from .waste_model import WasteCoinSelectionModel
 
 _FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
@@ -44,19 +44,13 @@ class SimpleMILPSolver:
             model.utxos, model.build_seed(), model.greedy_seed, deadline
         )
 
-        prob, x_vars, change_var, fee_var, vbytes_var = model.build()
+        problem = model.build()
         if seed is not None:
-            fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(seed)
-            seed_set = set(seed)
-            for utxo, x in zip(model.utxos, x_vars):
-                x.setInitialValue(1 if utxo in seed_set else 0)
-            fee_var.setInitialValue(fee_sats)
-            vbytes_var.setInitialValue(tx_vbytes)
-            change_var.setInitialValue(
-                sum(u.value_sats for u in seed) - model.params.target_sats - fee_sats
-            )
+            _warm_start(model, problem, seed)
 
-        selected, is_optimal = _solve_exact(prob, model.utxos, x_vars, seed, deadline)
+        selected, is_optimal = _solve_exact(
+            problem[0], model.utxos, problem[1], seed, deadline
+        )
 
         # Recompute fee/vbytes in a deterministic integer way
         fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(selected)
@@ -87,6 +81,11 @@ class WasteMILPSolver:
     MILP solver for the WasteCoinSelectionModel using PuLP, with the same
     time limit, seed pass and is_optimal contract as SimpleMILPSolver.
 
+    It solves the problem without a change output and the one with it
+    (build_changeless, build_with_change) and keeps the lesser waste, ties to
+    the transaction without change. The result is optimal only when both are
+    proven: each optimal, or without any selection.
+
     The result is the least-waste transaction the selection funds
     (WasteCoinSelectionModel.evaluate): change_sats is 0 when it has no change
     output, and fee_sats then includes the excess given to the miners.
@@ -99,36 +98,43 @@ class WasteMILPSolver:
         seed = _seed_selection(
             model.utxos, model.build_seed(), model.greedy_seed, deadline
         )
-        seed_evaluation = None if seed is None else model.evaluate(seed)
 
-        milp = model.build()
-        if seed is not None and seed_evaluation is not None:
-            seed_set = set(seed)
-            for utxo, x in zip(model.utxos, milp.x):
-                x.setInitialValue(1 if utxo in seed_set else 0)
-            # fee and vbytes are those of the transaction with change, which
-            # the MILP keeps whether or not the change output is chosen.
-            with_change = SimpleCoinSelectionModel(model.utxos, model.params)
-            fee_with_change, vbytes_with_change = with_change.evaluate_fee_and_vbytes(
-                seed
+        # Two problems, with and without the change output, rather than one
+        # with a binary for it: the big-M bounds that binary needs grow with
+        # the wallet's value, and on large wallets CBC's tolerances then let
+        # it prove a worse selection optimal.
+        changeless, changeless_x = model.build_changeless()
+        with_change = model.build_with_change()
+        if seed is not None:
+            _warm_start(model.with_change_model(), with_change, seed)
+
+        best: tuple[list[UTXO], WasteEvaluation] | None = None
+        is_optimal = True
+        # The changeless problem goes first, so a tie keeps the smaller
+        # transaction.
+        for prob, x_vars, problem_seed in (
+            (changeless, changeless_x, None),
+            (with_change[0], with_change[1], seed),
+        ):
+            selected, proven = _solve_optional(
+                prob, model.utxos, x_vars, problem_seed, deadline
             )
-            milp.has_change.setInitialValue(1 if seed_evaluation.has_change else 0)
-            milp.excess.setInitialValue(seed_evaluation.excess_sats)
-            milp.fee.setInitialValue(fee_with_change)
-            milp.vbytes.setInitialValue(vbytes_with_change)
-        else:
-            seed = None
+            evaluation = None if selected is None else model.evaluate(selected)
+            # A selection that cannot fund the payment once rounded is not a
+            # proof, whatever CBC reports.
+            is_optimal = (
+                is_optimal and proven and (selected is None or evaluation is not None)
+            )
+            if selected is not None and evaluation is not None:
+                if best is None or evaluation.waste_sats < best[1].waste_sats:
+                    best = (selected, evaluation)
 
-        selected, is_optimal = _solve_exact(
-            milp.problem, model.utxos, milp.x, seed, deadline
-        )
+        if best is None:
+            raise RuntimeError("No solution found that funds the payment.")
+        selected, evaluation = best
 
         # The result comes from the selection alone, with the library's fee
-        # rounding; the binary only guided the search.
-        evaluation = model.evaluate(selected)
-        if evaluation is None:
-            raise RuntimeError("Solution cannot fund the payment after fee rounding.")
-
+        # rounding.
         return SelectionResult(
             selected=tuple(selected),
             change_sats=evaluation.change_sats,
@@ -136,6 +142,30 @@ class WasteMILPSolver:
             tx_vbytes=evaluation.tx_vbytes,
             is_optimal=is_optimal,
         )
+
+
+def _warm_start(
+    model: SimpleCoinSelectionModel,
+    problem: tuple[
+        pulp.LpProblem,
+        list[pulp.LpVariable],
+        pulp.LpVariable,
+        pulp.LpVariable,
+        pulp.LpVariable,
+    ],
+    seed: list[UTXO],
+) -> None:
+    """Sets the seed and its rounded figures as the initial values of build()."""
+    _, x_vars, change_var, fee_var, vbytes_var = problem
+    fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(seed)
+    seed_set = set(seed)
+    for utxo, x in zip(model.utxos, x_vars):
+        x.setInitialValue(1 if utxo in seed_set else 0)
+    fee_var.setInitialValue(fee_sats)
+    vbytes_var.setInitialValue(tx_vbytes)
+    change_var.setInitialValue(
+        sum(u.value_sats for u in seed) - model.params.target_sats - fee_sats
+    )
 
 
 def _deadline(time_limit_seconds: int | None) -> float | None:
@@ -178,6 +208,26 @@ def _solve_exact(
     returns (selection, is_optimal). Falls back to the seed when CBC finds
     nothing in time; raises RuntimeError when there is no seed either.
     """
+    selected, is_optimal = _solve_optional(prob, utxos, x_vars, seed, deadline)
+    if selected is None:
+        raise RuntimeError(
+            f"No solution found. Status: {pulp.LpSolution[prob.sol_status]}"
+        )
+    return selected, is_optimal
+
+
+def _solve_optional(
+    prob: pulp.LpProblem,
+    utxos: Sequence[UTXO],
+    x_vars: Sequence[pulp.LpVariable],
+    seed: list[UTXO] | None,
+    deadline: float | None,
+) -> tuple[list[UTXO] | None, bool]:
+    """
+    As _solve_exact, for a problem that may have no selection: returns
+    (None, proven) when CBC finds none and there is no seed, with proven true
+    only when CBC proved that no selection exists.
+    """
     # Once the deadline has passed the exact pass is skipped: sol_status
     # then keeps its initial "no solution found" and the seed is returned.
     time_left = _remaining_seconds(deadline)
@@ -194,7 +244,7 @@ def _solve_exact(
         return _read_selection(utxos, x_vars), prob.sol_status == pulp.LpSolutionOptimal
     if seed is not None:
         return seed, False
-    raise RuntimeError(f"No solution found. Status: {pulp.LpSolution[prob.sol_status]}")
+    return None, prob.status == pulp.LpStatusInfeasible
 
 
 def _remaining_seconds(deadline: float | None) -> float | None:
