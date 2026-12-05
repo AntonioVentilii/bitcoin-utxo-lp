@@ -33,7 +33,7 @@ CI runs the same gates in check-only mode ([pr-and-ci.md](docs/ai/pr-and-ci.md))
 ## Layout
 
 ```
-src/bitcoin_utxo_lp/   the library: types.py, model.py, solver.py, public API in __init__.py
+src/bitcoin_utxo_lp/   the library: types.py, model.py, waste_model.py, solver.py, public API in __init__.py
 tests/                 pytest suites, fixtures/ and utils/gen_cases.py
 examples/              runnable scripts, one scenario each
 canisters/backend/     experimental Internet Computer canister (Kybra); see governance
@@ -44,13 +44,13 @@ simulation/            coin selection simulator against Bitcoin Core's algorithm
 ## Specific to this repository
 
 - Fees are rounded up to whole vbytes and whole sats as wallets do. The rounding lives
-  in one place, `SimpleCoinSelectionModel.evaluate_fee_and_vbytes`
-  (`src/bitcoin_utxo_lp/model.py:151`), and the MILP models the same integers. Never
-  compute a fee another way in library code.
+  in one place, `round_fee_and_vbytes` (`src/bitcoin_utxo_lp/model.py:12`), which
+  `evaluate_fee_and_vbytes` and the waste model call, and the MILP models the same
+  integers. Never compute a fee another way in library code.
 - A solver result says whether it is proven optimal (`SelectionResult.is_optimal`). Read
   PuLP's `sol_status`, never `LpStatus`, which says "Optimal" after a time limit too.
-- Any change to what the solver selects keeps the exhaustive test in
-  `tests/test_optimality_exhaustive.py` passing: it is the proof of optimality.
+- Any change to what a solver selects keeps the exhaustive tests in
+  `tests/test_optimality_exhaustive.py` passing: they are the proof of optimality.
 
 ## Before you start
 

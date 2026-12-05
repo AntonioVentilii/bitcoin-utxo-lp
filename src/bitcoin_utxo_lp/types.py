@@ -78,5 +78,27 @@ class SelectionResult:
         return self.total_input_sats - self.fee_sats
 
 
+@dataclass(frozen=True, slots=True)
+class WasteEvaluation:
+    """
+    The transaction a selection makes under WasteCoinSelectionModel.
+
+    change_sats is 0 when the transaction has no change output; fee_sats then
+    includes excess_sats, what the inputs leave beyond the fee the transaction
+    needs, given to the miners. waste_sats is Bitcoin Core's waste metric for
+    it, in whole sats.
+    """
+
+    change_sats: int
+    excess_sats: int
+    fee_sats: int
+    tx_vbytes: int
+    waste_sats: int
+
+    @property
+    def has_change(self) -> bool:
+        return self.change_sats > 0
+
+
 def total_input_vbytes(selected: Sequence[UTXO]) -> float:
     return sum((u.input_vbytes for u in selected), float(0))
