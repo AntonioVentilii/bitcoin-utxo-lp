@@ -9,8 +9,13 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+    # Pull request titles must be conventional commits (pr-title.yml).
+    commit-message:
+      prefix: "deps"
 
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
       interval: monthly
+    commit-message:
+      prefix: "ci"

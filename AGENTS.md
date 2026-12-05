@@ -38,7 +38,7 @@ tests/                 pytest suites, fixtures/ and utils/gen_cases.py
 examples/              runnable scripts, one scenario each
 canisters/backend/     experimental Internet Computer canister (Kybra); see governance
 simulation/            coin selection simulator against Bitcoin Core's algorithms; not published
-.github/workflows/     ci.yml on every pull request, publish.yml on v* tags
+.github/workflows/     ci.yml and pr-title.yml on every pull request, release-please.yml on main, publish.yml on v* tags
 ```
 
 ## Specific to this repository
