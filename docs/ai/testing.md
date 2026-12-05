@@ -1,0 +1,26 @@
+# Testing
+
+`make test` (or `poetry run pytest`) runs everything in a few seconds. CBC comes with PuLP;
+nothing else is needed.
+
+| File                                     | What it proves                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| `tests/test_unit_simple_model.py`        | Known cases by hand, fractional fee rates, the seed pass, time-limit paths  |
+| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates     |
+| `tests/test_cases_v1.py`                 | Invariants on the saved fixture cases                                       |
+| `tests/test_properties_hypothesis.py`    | Invariants on random cases (Hypothesis)                                     |
+| `tests/test_simple_model.py`, `test_smoke.py` | Import and a minimal solve                                             |
+
+How tests are written here:
+
+- Through the public API (`SimpleMILPSolver().solve(SimpleCoinSelectionModel(...))`) and
+  the result's invariants: inputs equal target plus fee plus change, change at least the
+  minimum, fee equal to the rounded formula.
+- Never assert one specific selection when another has the same fee and vbytes: assert
+  the count or the invariants.
+- A real time limit is not reproducible. To test a time-limited path, replay what PuLP
+  reports with `_stop_cbc_with` (`tests/test_unit_simple_model.py:146`) or a monkeypatched
+  `pulp.LpProblem.solve`.
+- A change to what the solver selects adds its case to the exhaustive test.
+- Reuse `_default_sizing` in `tests/test_unit_simple_model.py` rather than writing the
+  sizing again.
