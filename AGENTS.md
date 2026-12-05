@@ -25,6 +25,7 @@ Python 3.11 or later and Poetry.
 | `make typecheck`                        | mypy, strict, over the whole repository       |
 | `make test`                             | bare `pytest`: run it inside the Poetry environment, or use `poetry run pytest` |
 | `poetry run python tests/utils/gen_cases.py` | Regenerate `tests/fixtures/cases_v1.json` |
+| `poetry run python -m simulation.feerates` | Fetch the fee rate history again into `simulation/data/` |
 
 CI runs the same gates in check-only mode ([pr-and-ci.md](docs/ai/pr-and-ci.md)).
 

@@ -31,3 +31,22 @@ and the parameters and the final choice from
 They differ from Core only where a simulation needs it: one UTXO per output
 group, a seeded `random.Random` instead of `FastRandomContext`, every coin
 confirmed (no bump fees), fees never subtracted from the payment.
+
+## Fee rates
+
+`data/feerates_3y.csv` holds three years of block fee rates, 5 December 2023 to
+5 December 2026: 2,193 points, each the 10th, 50th and 90th percentile fee rate
+(sat/vB) of about 50 blocks. It comes from the mempool.space public API,
+[`/api/v1/mining/blocks/fee-rates/3y`](https://mempool.space/api/v1/mining/blocks/fee-rates/3y),
+fetched on 5 December 2026. Runs read only the file, so they are reproducible
+and work offline. To fetch it again (the window moves with the date):
+
+```bash
+poetry run python -m simulation.feerates
+```
+
+The API rounds fee rates to whole sat/vB, so its quietest medians read 0.
+
+Scenario files from Core's coin selection simulations
+([achow101/coin-selection-simulation](https://github.com/achow101/coin-selection-simulation))
+are not used: that repository has no licence.
