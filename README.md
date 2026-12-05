@@ -19,6 +19,7 @@ ___
 - [Optimisation Models](#-optimisation-models)
     - [SimpleCoinSelectionModel](#simplecoinselectionmodel)
     - [BatchCoinSelectionModel](#batchcoinselectionmodel)
+    - [WasteCoinSelectionModel](#wastecoinselectionmodel)
     - [Solvers](#solvers)
 - [Solution Object](#-solution-object)
 - [Testing Philosophy](#-testing-philosophy)
@@ -31,7 +32,7 @@ ___
 ## ✨ Features
 
 * 🔢 **MILP coin selection model**, solved with CBC through PuLP
-* ⚖️ Minimises the transaction fee
+* ⚖️ Minimises the transaction fee, or Bitcoin Core's waste metric over the wallet's life
 * 📦 Pays one recipient or a batch of recipients in one transaction
 * 📏 Fees reported in whole **vbytes** and whole sats, rounded up as wallets do
 * 🔄 Deterministic and reproducible solutions
@@ -201,6 +202,43 @@ and often needs fewer inputs: on the five-withdrawal case in
 `tests/test_batch_model.py`, at 12.3 sat/vB, the batch costs 3,555 sats against
 8,562 for five separate transactions.
 
+### WasteCoinSelectionModel
+
+Minimises Bitcoin Core's waste metric instead of today's fee, and may leave out the
+change output:
+
+```python
+model = WasteCoinSelectionModel(
+    utxos,
+    params,
+    change_spend_vbytes=68.0,            # the input that will spend the change
+    long_term_fee_rate_sat_per_vb=10.0,  # default, Core's -consolidatefeerate
+    discard_fee_rate_sat_per_vb=3.0,     # default, Core's discard rate floor
+)
+solution = WasteMILPSolver().solve(model)
+```
+
+```
+waste = Σ over inputs (fee now − fee at the long-term rate)
+        + cost of change      with a change output
+        + excess to miners    without one
+cost of change = change output fee now + spending it at the discard rate
+```
+
+* A binary decides whether the change output exists. Without it the excess must stay
+  within the cost of change, as Bitcoin Core's Branch and Bound requires, and goes to
+  the miners: `change_sats` is 0 and `fee_sats` includes it
+* With it, the change is at least `min_change_sats`
+* Below the long-term rate an input costs less now than later, so the model
+  consolidates; above it, it spends as few inputs as it can
+* Integer vbytes and fees rounded up, as in `SimpleCoinSelectionModel`
+* `model.evaluate(selected)` returns the transaction a selection makes as a
+  `WasteEvaluation`: change, excess, fee, vbytes and the waste in whole sats
+
+`SimpleCoinSelectionModel` minimises the fee of one payment and always creates change,
+so it never consolidates: over a long run of payments it leaves the wallet more UTXOs
+to spend later. Use this model when the wallet's whole life matters, not one payment.
+
 ### Solvers
 
 #### SimpleMILPSolver
@@ -212,6 +250,11 @@ and often needs fewer inputs: on the five-withdrawal case in
   `is_optimal` tells whether the solver proved it optimal. The limit is shared by both passes;
   building the models for very large UTXO sets takes extra time on top
 
+#### WasteMILPSolver
+
+* Solves `WasteCoinSelectionModel` the same way, with the same time limit, seed pass and
+  `is_optimal`; the result is the least-waste transaction the selection funds
+
 ## 📤 Solution Object
 
 The solver returns a structured result:
@@ -221,7 +264,7 @@ solution.selected           # tuple of chosen UTXOs
 solution.total_input_sats
 solution.total_output_sats  # payments + change
 solution.fee_sats
-solution.change_sats
+solution.change_sats        # 0 when WasteMILPSolver leaves out the change output
 solution.tx_vbytes
 solution.is_optimal         # False if a time limit stopped the search early
 ```

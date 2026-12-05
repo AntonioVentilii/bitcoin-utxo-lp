@@ -8,6 +8,7 @@ import pulp
 
 from .model import BatchCoinSelectionModel, SimpleCoinSelectionModel
 from .types import UTXO, SelectionResult
+from .waste_model import WasteCoinSelectionModel
 
 _FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
 
@@ -35,13 +36,8 @@ class SimpleMILPSolver:
         if isinstance(model, BatchCoinSelectionModel):
             model = model.as_single_payment()
 
-        deadline = (
-            None
-            if self.time_limit_seconds is None
-            else time.monotonic() + self.time_limit_seconds
-        )
-
-        seed = self._seed_selection(model, deadline)
+        deadline = _deadline(self.time_limit_seconds)
+        seed = _seed_selection(model.utxos, model.build_seed(), deadline)
 
         prob, x_vars, change_var, fee_var, vbytes_var = model.build()
         if seed is not None:
@@ -55,28 +51,7 @@ class SimpleMILPSolver:
                 sum(u.value_sats for u in seed) - model.params.target_sats - fee_sats
             )
 
-        # Once the deadline has passed the exact pass is skipped: sol_status
-        # then keeps its initial "no solution found" and the seed is returned.
-        time_left = _remaining_seconds(deadline)
-        if time_left is None or time_left > 0:
-            prob.solve(
-                pulp.PULP_CBC_CMD(
-                    msg=False, timeLimit=time_left, warmStart=seed is not None
-                )
-            )
-
-        # LpStatus reports "Optimal" even when the time limit stopped the search
-        # on a merely feasible solution; sol_status tells the two apart.
-        if prob.sol_status in _FOUND:
-            selected = _read_selection(model.utxos, x_vars)
-            is_optimal = prob.sol_status == pulp.LpSolutionOptimal
-        elif seed is not None:
-            selected = seed
-            is_optimal = False
-        else:
-            raise RuntimeError(
-                f"No solution found. Status: {pulp.LpSolution[prob.sol_status]}"
-            )
+        selected, is_optimal = _solve_exact(prob, model.utxos, x_vars, seed, deadline)
 
         # Recompute fee/vbytes in a deterministic integer way
         fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(selected)
@@ -100,17 +75,109 @@ class SimpleMILPSolver:
             is_optimal=is_optimal,
         )
 
-    def _seed_selection(
-        self, model: SimpleCoinSelectionModel, deadline: float | None
-    ) -> list[UTXO] | None:
-        prob, x_vars = model.build_seed()
-        time_left = _remaining_seconds(deadline)
-        if time_left is not None and time_left <= 0:
-            return None
-        prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=time_left))
-        if prob.sol_status not in _FOUND:
-            return None
-        return _read_selection(model.utxos, x_vars)
+
+@dataclass(frozen=True, slots=True)
+class WasteMILPSolver:
+    """
+    MILP solver for the WasteCoinSelectionModel using PuLP, with the same
+    time limit, seed pass and is_optimal contract as SimpleMILPSolver.
+
+    The result is the least-waste transaction the selection funds
+    (WasteCoinSelectionModel.evaluate): change_sats is 0 when it has no change
+    output, and fee_sats then includes the excess given to the miners.
+    """
+
+    time_limit_seconds: int | None = None
+
+    def solve(self, model: WasteCoinSelectionModel) -> SelectionResult:
+        deadline = _deadline(self.time_limit_seconds)
+        seed = _seed_selection(model.utxos, model.build_seed(), deadline)
+        seed_evaluation = None if seed is None else model.evaluate(seed)
+
+        milp = model.build()
+        if seed is not None and seed_evaluation is not None:
+            seed_set = set(seed)
+            for utxo, x in zip(model.utxos, milp.x):
+                x.setInitialValue(1 if utxo in seed_set else 0)
+            milp.has_change.setInitialValue(1 if seed_evaluation.has_change else 0)
+            milp.change.setInitialValue(seed_evaluation.change_sats)
+            milp.excess.setInitialValue(seed_evaluation.excess_sats)
+            milp.fee.setInitialValue(
+                seed_evaluation.fee_sats - seed_evaluation.excess_sats
+            )
+            milp.vbytes.setInitialValue(seed_evaluation.tx_vbytes)
+        else:
+            seed = None
+
+        selected, is_optimal = _solve_exact(
+            milp.problem, model.utxos, milp.x, seed, deadline
+        )
+
+        # The result comes from the selection alone, with the library's fee
+        # rounding; the binary only guided the search.
+        evaluation = model.evaluate(selected)
+        if evaluation is None:
+            raise RuntimeError("Solution cannot fund the payment after fee rounding.")
+
+        return SelectionResult(
+            selected=tuple(selected),
+            change_sats=evaluation.change_sats,
+            fee_sats=evaluation.fee_sats,
+            tx_vbytes=evaluation.tx_vbytes,
+            is_optimal=is_optimal,
+        )
+
+
+def _deadline(time_limit_seconds: int | None) -> float | None:
+    if time_limit_seconds is None:
+        return None
+    return time.monotonic() + time_limit_seconds
+
+
+def _seed_selection(
+    utxos: Sequence[UTXO],
+    seed_problem: tuple[pulp.LpProblem, list[pulp.LpVariable]],
+    deadline: float | None,
+) -> list[UTXO] | None:
+    prob, x_vars = seed_problem
+    time_left = _remaining_seconds(deadline)
+    if time_left is not None and time_left <= 0:
+        return None
+    prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=time_left))
+    if prob.sol_status not in _FOUND:
+        return None
+    return _read_selection(utxos, x_vars)
+
+
+def _solve_exact(
+    prob: pulp.LpProblem,
+    utxos: Sequence[UTXO],
+    x_vars: Sequence[pulp.LpVariable],
+    seed: list[UTXO] | None,
+    deadline: float | None,
+) -> tuple[list[UTXO], bool]:
+    """
+    Runs the exact problem, warm-started from the seed when there is one, and
+    returns (selection, is_optimal). Falls back to the seed when CBC finds
+    nothing in time; raises RuntimeError when there is no seed either.
+    """
+    # Once the deadline has passed the exact pass is skipped: sol_status
+    # then keeps its initial "no solution found" and the seed is returned.
+    time_left = _remaining_seconds(deadline)
+    if time_left is None or time_left > 0:
+        prob.solve(
+            pulp.PULP_CBC_CMD(
+                msg=False, timeLimit=time_left, warmStart=seed is not None
+            )
+        )
+
+    # LpStatus reports "Optimal" even when the time limit stopped the search
+    # on a merely feasible solution; sol_status tells the two apart.
+    if prob.sol_status in _FOUND:
+        return _read_selection(utxos, x_vars), prob.sol_status == pulp.LpSolutionOptimal
+    if seed is not None:
+        return seed, False
+    raise RuntimeError(f"No solution found. Status: {pulp.LpSolution[prob.sol_status]}")
 
 
 def _remaining_seconds(deadline: float | None) -> float | None:

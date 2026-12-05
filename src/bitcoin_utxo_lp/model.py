@@ -9,6 +9,16 @@ import pulp
 from .types import UTXO, BatchSelectionParams, SelectionParams, TxSizing
 
 
+def round_fee_and_vbytes(fee_rate_sat_per_vb: float, vbytes: float) -> tuple[int, int]:
+    """
+    The fee and the size a wallet pays for `vbytes` at a fee rate, as
+    (fee_sats, vbytes): the size rounded up to whole vbytes, then the fee
+    rounded up to whole sats. Every fee in the library goes through here.
+    """
+    vbytes_i = math.ceil(vbytes)
+    return math.ceil(float(fee_rate_sat_per_vb) * float(vbytes_i)), vbytes_i
+
+
 @dataclass(frozen=True, slots=True)
 class SimpleCoinSelectionModel:
     """
@@ -20,10 +30,6 @@ class SimpleCoinSelectionModel:
 
     utxos: Sequence[UTXO]
     params: SelectionParams
-
-    def _ceil_int(self, x: float) -> int:
-        # vbytes should be treated as an integer for fee calculation
-        return math.ceil(x)
 
     def fixed_vbytes(self) -> float:
         p = self.params
@@ -153,11 +159,8 @@ class SimpleCoinSelectionModel:
         Deterministic post-solve computation using integer vbytes (ceil),
         so your library returns consistent, wallet-like figures.
         """
-        p = self.params
         vbytes = self.fixed_vbytes() + sum((u.input_vbytes for u in selected), 0.0)
-        vbytes_i = self._ceil_int(vbytes)
-        fee = math.ceil(float(p.fee_rate_sat_per_vb) * float(vbytes_i))
-        return int(fee), int(vbytes_i)
+        return round_fee_and_vbytes(self.params.fee_rate_sat_per_vb, vbytes)
 
 
 @dataclass(frozen=True, slots=True)
