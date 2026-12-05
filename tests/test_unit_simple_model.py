@@ -7,6 +7,7 @@ from typing import Any
 import pulp
 import pytest
 
+import bitcoin_utxo_lp.solver as solver_module
 from bitcoin_utxo_lp import (
     UTXO,
     SelectionParams,
@@ -239,6 +240,50 @@ def test_time_limit_before_cbc_finds_any_selection_returns_the_greedy_seed(
         SimpleCoinSelectionModel(utxos, params)
     )
 
+    assert not res.is_optimal
+    assert len(res.selected) == 2
+    assert res.fee_sats == 72 + 2 * 68
+    assert res.change_sats == 20_000 - 15_000 - res.fee_sats
+
+
+def test_time_spent_before_the_seed_pass_returns_the_greedy_seed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Building the models of a very large set can use up the whole limit
+    # before CBC starts; a clock that jumps past the deadline after it is set
+    # replays that without a real wait.
+    class _ExpiredAfterFirstRead:
+        def __init__(self) -> None:
+            self.reads = 0
+
+        def monotonic(self) -> float:
+            self.reads += 1
+            return 0.0 if self.reads == 1 else 2.0
+
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=10_000, input_vbytes=68.0)
+        for i in range(3)
+    ]
+    params = SelectionParams(
+        target_sats=15_000,
+        fee_rate_sat_per_vb=1.0,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+    cbc_runs: list[str] = []
+
+    def record_solve(self: pulp.LpProblem, *_args: Any, **_kwargs: Any) -> int:
+        cbc_runs.append(self.name)
+        return int(pulp.LpStatusNotSolved)
+
+    monkeypatch.setattr(solver_module, "time", _ExpiredAfterFirstRead())
+    monkeypatch.setattr(pulp.LpProblem, "solve", record_solve)
+
+    res = SimpleMILPSolver(time_limit_seconds=1).solve(
+        SimpleCoinSelectionModel(utxos, params)
+    )
+
+    assert cbc_runs == []
     assert not res.is_optimal
     assert len(res.selected) == 2
     assert res.fee_sats == 72 + 2 * 68
