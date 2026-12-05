@@ -8,6 +8,9 @@ import pytest
 
 from bitcoin_utxo_lp import (
     UTXO,
+    BatchCoinSelectionModel,
+    BatchSelectionParams,
+    Payment,
     SelectionParams,
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
@@ -122,6 +125,60 @@ def test_exhaustive_optimality_small_instance(
 
     res = SimpleMILPSolver(time_limit_seconds=10).solve(
         SimpleCoinSelectionModel(utxos=utxos, params=params)
+    )
+
+    assert res.is_optimal
+    assert res.fee_sats == best_obj.fee_sats
+    assert res.tx_vbytes == best_obj.tx_vbytes
+
+
+# A batch transaction has the overhead, every payment output, the change
+# output and the inputs; its balance pays every amount. So its best selection
+# is the best single payment of the summed amounts through outputs of the
+# summed size.
+@pytest.mark.parametrize(
+    "payments",
+    [
+        [Payment(70_000, 31.0), Payment(45_000, 43.0)],
+        [Payment(30_000, 31.0), Payment(52_000, 43.0), Payment(18_500, 32.0)],
+    ],
+)
+@pytest.mark.parametrize("fee_rate", [3.0, 3.7, 12.3, 0.5])
+def test_exhaustive_optimality_batch(payments: list[Payment], fee_rate: float) -> None:
+    utxos = [
+        UTXO("a" * 64, 0, 55_000, 67.75),
+        UTXO("b" * 64, 1, 38_000, 57.5),
+        UTXO("c" * 64, 2, 71_000, 67.75),
+        UTXO("d" * 64, 3, 9_500, 91.0),
+        UTXO("e" * 64, 4, 26_000, 57.5),
+        UTXO("f" * 64, 5, 44_000, 148.0),
+        UTXO("0" * 64, 6, 17_000, 67.75),
+        UTXO("1" * 64, 7, 63_000, 57.5),
+        UTXO("2" * 64, 8, 12_000, 67.75),
+        UTXO("3" * 64, 9, 31_000, 91.0),
+    ]
+    params = BatchSelectionParams(
+        payments=payments,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        base_overhead_vbytes=10.5,
+        change_output_vbytes=31.0,
+    )
+    as_one_payment = SelectionParams(
+        target_sats=sum(p.amount_sats for p in payments),
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        sizing=TxSizing(
+            base_overhead_vbytes=10.5,
+            recipient_output_vbytes=sum(p.output_vbytes for p in payments),
+            change_output_vbytes=31.0,
+        ),
+    )
+
+    best_obj, _best_sel = _best_by_exhaustive_search(params=as_one_payment, utxos=utxos)
+
+    res = SimpleMILPSolver(time_limit_seconds=10).solve(
+        BatchCoinSelectionModel(utxos=utxos, params=params)
     )
 
     assert res.is_optimal

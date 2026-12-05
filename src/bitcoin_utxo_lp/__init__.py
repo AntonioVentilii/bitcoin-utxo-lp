@@ -1,9 +1,11 @@
 from importlib.metadata import PackageNotFoundError, version
 
-from .model import SimpleCoinSelectionModel
+from .model import BatchCoinSelectionModel, SimpleCoinSelectionModel
 from .solver import SimpleMILPSolver
 from .types import (
     UTXO,
+    BatchSelectionParams,
+    Payment,
     SelectionParams,
     SelectionResult,
     TxSizing,
@@ -19,7 +21,10 @@ __all__ = [
     "UTXO",
     "TxSizing",
     "SelectionParams",
+    "Payment",
+    "BatchSelectionParams",
     "SelectionResult",
     "SimpleCoinSelectionModel",
+    "BatchCoinSelectionModel",
     "SimpleMILPSolver",
 ]

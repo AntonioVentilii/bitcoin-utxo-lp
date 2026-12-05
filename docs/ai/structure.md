@@ -2,7 +2,8 @@
 
 ```
 src/bitcoin_utxo_lp/
-  types.py     plain data: UTXO, TxSizing, SelectionParams, SelectionResult
+  types.py     plain data: UTXO, TxSizing, SelectionParams, Payment,
+               BatchSelectionParams, SelectionResult
   model.py     builds the PuLP problems from the types; owns fee rounding
   solver.py    runs CBC on a model and turns the answer into a SelectionResult
   __init__.py  the public API: everything a caller imports, and only that
@@ -18,9 +19,9 @@ from `bitcoin_utxo_lp`, never from a submodule.
 Where new code goes:
 
 - A new data type a caller sees: `types.py`, exported from `__init__.py`.
-- A new formulation of the problem (for example several payments in one transaction): a
-  new model class in `model.py`, or a new module beside it once `model.py` holds more
-  than one model, exported from `__init__.py`.
+- A new formulation of the problem: a new model class in `model.py`, exported from
+  `__init__.py`, as `BatchCoinSelectionModel` is. When `model.py` holds a model with its
+  own constraints beside `SimpleCoinSelectionModel`, give it a module of its own.
 - A new way of running a model: `solver.py`.
 - A new top-level folder (a benchmark, a simulator): ask the owner first
   ([rule 7](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md)).

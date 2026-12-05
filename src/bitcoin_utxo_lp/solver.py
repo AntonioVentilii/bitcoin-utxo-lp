@@ -6,7 +6,7 @@ from typing import Sequence
 
 import pulp
 
-from .model import SimpleCoinSelectionModel
+from .model import BatchCoinSelectionModel, SimpleCoinSelectionModel
 from .types import UTXO, SelectionResult
 
 _FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
@@ -15,7 +15,8 @@ _FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
 @dataclass(frozen=True, slots=True)
 class SimpleMILPSolver:
     """
-    MILP solver for the SimpleCoinSelectionModel using PuLP.
+    MILP solver for the SimpleCoinSelectionModel and the
+    BatchCoinSelectionModel using PuLP.
 
     Notes:
       - This model ALWAYS creates change and requires change >= min_change_sats.
@@ -28,7 +29,12 @@ class SimpleMILPSolver:
 
     time_limit_seconds: int | None = None
 
-    def solve(self, model: SimpleCoinSelectionModel) -> SelectionResult:
+    def solve(
+        self, model: SimpleCoinSelectionModel | BatchCoinSelectionModel
+    ) -> SelectionResult:
+        if isinstance(model, BatchCoinSelectionModel):
+            model = model.as_single_payment()
+
         deadline = (
             None
             if self.time_limit_seconds is None
