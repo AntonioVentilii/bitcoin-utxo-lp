@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import time
 from dataclasses import dataclass
 from typing import Sequence
@@ -50,13 +49,15 @@ class SimpleMILPSolver:
                 sum(u.value_sats for u in seed) - model.params.target_sats - fee_sats
             )
 
-        prob.solve(
-            pulp.PULP_CBC_CMD(
-                msg=False,
-                timeLimit=_remaining_seconds(deadline),
-                warmStart=seed is not None,
+        # Once the deadline has passed the exact pass is skipped: sol_status
+        # then keeps its initial "no solution found" and the seed is returned.
+        time_left = _remaining_seconds(deadline)
+        if time_left is None or time_left > 0:
+            prob.solve(
+                pulp.PULP_CBC_CMD(
+                    msg=False, timeLimit=time_left, warmStart=seed is not None
+                )
             )
-        )
 
         # LpStatus reports "Optimal" even when the time limit stopped the search
         # on a merely feasible solution; sol_status tells the two apart.
@@ -97,17 +98,19 @@ class SimpleMILPSolver:
         self, model: SimpleCoinSelectionModel, deadline: float | None
     ) -> list[UTXO] | None:
         prob, x_vars = model.build_seed()
-        prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=_remaining_seconds(deadline)))
+        time_left = _remaining_seconds(deadline)
+        if time_left is not None and time_left <= 0:
+            return None
+        prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=time_left))
         if prob.sol_status not in _FOUND:
             return None
         return _read_selection(model.utxos, x_vars)
 
 
-def _remaining_seconds(deadline: float | None) -> int | None:
-    # CBC needs at least a second to return the incumbent it holds.
+def _remaining_seconds(deadline: float | None) -> float | None:
     if deadline is None:
         return None
-    return max(1, math.ceil(deadline - time.monotonic()))
+    return deadline - time.monotonic()
 
 
 def _read_selection(
