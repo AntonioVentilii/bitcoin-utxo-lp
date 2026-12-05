@@ -17,5 +17,6 @@ Nobody edits the version or the changelog by hand.
    new version.
 
 release-please runs with the token of the owner's release bot GitHub App
-(`RELEASE_BOT_APP_ID` variable, `RELEASE_BOT_PRIVATE_KEY` secret): a tag pushed with
+(`RELEASE_BOT_APP_ID` variable, holding the App's Client ID, which
+`actions/create-github-app-token` takes as `client-id`; `RELEASE_BOT_PRIVATE_KEY` secret): a tag pushed with
 the workflow's own `GITHUB_TOKEN` would not start `publish.yml`.

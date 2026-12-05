@@ -34,5 +34,7 @@ jobs:
           echo "::error::PR title must be a Conventional Commit: 'type: description', 'type(scope): description', or 'type(scope)!: description' for a breaking change."
           echo "::error::Allowed types: ${types//|/, }"
           echo "::error::The title becomes the squashed commit message; release-please ignores unknown types, so the change would ship with no release and no changelog entry."
-          echo "Got title: $PR_TITLE"
+          # %q escapes newlines and control characters, so the title cannot
+          # start a line of its own either.
+          printf 'Got title: %q\n' "$PR_TITLE"
           exit 1
