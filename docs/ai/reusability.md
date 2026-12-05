@@ -1,6 +1,7 @@
 # Reusability
 
-Everything below is importable from `bitcoin_utxo_lp` unless marked private.
+Library entries are importable from `bitcoin_utxo_lp` unless marked private. Entries
+marked (tests) are helpers inside the test suite, not part of the package.
 
 | Name                                          | Where                     | What                                                                 |
 | --------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |

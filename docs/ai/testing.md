@@ -1,7 +1,8 @@
 # Testing
 
-`make test` (or `poetry run pytest`) runs everything in a few seconds. CBC comes with PuLP;
-nothing else is needed.
+`poetry run pytest` runs everything in a few seconds. CBC comes with PuLP; nothing else is
+needed. `make test` calls bare `pytest`, unlike the other Makefile targets, so it only uses
+the project's environment when run inside it.
 
 | File                                     | What it proves                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------- |

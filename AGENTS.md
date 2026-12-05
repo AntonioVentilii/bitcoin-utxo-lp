@@ -11,8 +11,7 @@ Every change follows the [code standard](https://github.com/AntonioVentilii/offi
 restated here. The pages in [docs/ai/](docs/ai/README.md) add only what is specific to
 this repository.
 
-When two sources disagree, the code standard's truth hierarchy decides: code on `main`,
-then CI, then `docs/ai/`, then this file, then tool layers such as `CLAUDE.md`.
+When two sources disagree, the truth hierarchy in the code standard decides.
 
 ## Commands
 
@@ -24,7 +23,7 @@ Python 3.11 or later and Poetry.
 | `make format`                           | black, ruff format, toml-sort (rewrites files) |
 | `make lint`                             | ruff check with fixes                         |
 | `make typecheck`                        | mypy, strict, over the whole repository       |
-| `make test`                             | pytest                                        |
+| `make test`                             | bare `pytest`: run it inside the Poetry environment, or use `poetry run pytest` |
 | `poetry run python tests/utils/gen_cases.py` | Regenerate `tests/fixtures/cases_v1.json` |
 
 CI runs the same gates in check-only mode ([pr-and-ci.md](docs/ai/pr-and-ci.md)).
