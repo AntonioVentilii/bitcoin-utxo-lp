@@ -7,7 +7,8 @@ the project's environment when run inside it.
 | File                                     | What it proves                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------- |
 | `tests/test_unit_simple_model.py`        | Known cases by hand, fractional fee rates, the seed pass, time-limit paths  |
-| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates     |
+| `tests/test_batch_model.py`              | Batches by hand, their invariants, invalid batches, batch against one by one |
+| `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates, for one payment and for batches of 2 and 3 |
 | `tests/test_cases_v1.py`                 | Invariants on the saved fixture cases                                       |
 | `tests/test_properties_hypothesis.py`    | Invariants on random cases (Hypothesis)                                     |
 | `tests/test_simple_model.py`, `test_smoke.py` | Import and a minimal solve                                             |

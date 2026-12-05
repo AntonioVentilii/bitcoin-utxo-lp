@@ -154,6 +154,13 @@ def test_coin_grinder_follows_the_documented_example() -> None:
     assert selection.weight == 8
 
 
+def test_coin_grinder_ends_cleanly_on_a_pool_of_one() -> None:
+    pool = [_group(50_000)]
+
+    assert _values(coin_grinder(pool, 40_000, 0, _NO_WEIGHT_LIMIT)) == [50_000]
+    assert coin_grinder(pool, 60_000, 0, _NO_WEIGHT_LIMIT) is None
+
+
 def test_coin_grinder_funds_the_change_target() -> None:
     pool = [_group(v) for v in (60_000, 30_000, 25_000)]
 
@@ -231,6 +238,16 @@ def test_largest_first_takes_coins_by_value() -> None:
 
     assert _values(selection) == [5_000, 9_000]
     assert largest_first(pool, 15_000, 1, _NO_WEIGHT_LIMIT) is None
+
+
+def test_largest_first_skips_a_coin_too_heavy_to_fit() -> None:
+    heavy = _group(20_000, input_bytes=200)
+    pool = [heavy, _group(9_000), _group(5_000)]
+
+    # The 20_000 coin weighs 800 WU, over the 600 limit; two 272 WU coins fit.
+    selection = largest_first(pool, 12_000, 0, 600)
+
+    assert _values(selection) == [5_000, 9_000]
 
 
 def test_choose_selection_result_prefers_a_changeless_match() -> None:

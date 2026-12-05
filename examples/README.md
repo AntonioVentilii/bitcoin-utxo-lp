@@ -12,3 +12,14 @@ Run with:
 ```bash
 python examples/simple_coin_selection.py
 ```
+
+## batch_payments.py
+
+Pays four recipients in one transaction with `BatchCoinSelectionModel`: one shared
+overhead, one change output and the inputs that minimise the rounded fee.
+
+Run with:
+
+```bash
+python examples/batch_payments.py
+```
