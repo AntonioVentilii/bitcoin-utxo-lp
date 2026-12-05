@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import io
+import json
+import urllib.request
 from pathlib import Path
+
+import pytest
 
 from simulation.feerates import (
     FEERATES_CSV,
+    MEMPOOL_FEE_RATES_URL,
     FeeRatePoint,
+    fetch_mempool_fee_rates,
     load_feerates,
     parse_mempool_fee_rates,
     write_feerates,
@@ -53,3 +60,25 @@ def test_the_saved_history_covers_three_years_in_order() -> None:
     assert all(a.timestamp < b.timestamp for a, b in zip(points, points[1:]))
     assert points[-1].timestamp - points[0].timestamp > 3 * 364 * 24 * 3600
     assert all(0 <= p.p10 <= p.p50 <= p.p90 for p in points)
+
+
+def test_fetch_requests_the_api_and_parses_its_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[urllib.request.Request, float]] = []
+    body = json.dumps([_row(200, 20, 8), _row(100, 10, 3)]).encode()
+
+    def fake_urlopen(request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        calls.append((request, timeout))
+        return io.BytesIO(body)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    points = fetch_mempool_fee_rates()
+
+    [(request, timeout)] = calls
+    assert request.full_url == MEMPOOL_FEE_RATES_URL
+    assert request.get_header("User-agent") == "bitcoin-utxo-lp-simulation"
+    assert timeout == 60
+    assert [p.timestamp for p in points] == [100, 200]
+    assert points[1].p50 == 8
