@@ -50,3 +50,44 @@ The API rounds fee rates to whole sat/vB, so its quietest medians read 0.
 Scenario files from Core's coin selection simulations
 ([achow101/coin-selection-simulation](https://github.com/achow101/coin-selection-simulation))
 are not used: that repository has no licence.
+
+## Scenarios
+
+`scenarios.py` draws deposits and payments with a fixed seed. Amounts are
+log-normal around a median; a payment larger than half of what the wallet
+still holds becomes a deposit. That keeps most payments fundable; one an
+algorithm cannot fund (its fees so far, or Core's change budget, may leave too
+little) is counted in the report's "Failed" column. The kth of N
+events pays the median fee rate of history point k * len / N, so a run walks
+through the three years in order, at Core v29's 1 sat/vB floor at least.
+
+The three scenarios (`balanced`, `merchant`, `payouts`) are the `SCENARIOS`
+specs in `scenarios.py`; the report prints each one's parameters above its
+table.
+
+## The simulation
+
+`simulator.py` keeps the wallet's UTXOs, all P2WPKH (`WITH_CHANGE` and
+`P2WPKH_INPUT_VBYTES`). At each payment it asks the algorithm under test
+for inputs, with Core's parameters for that payment (`CoinSelectionParams`):
+the change fee, the cost of change at the discard fee rate, the minimum viable
+change, the long-term fee rate and a random change target. Then it builds the
+transaction the same way for every algorithm, with the library's fee formula:
+a change output when the change left is at least the minimum viable change,
+otherwise none and the excess goes to the miners. A selection that would be
+over Core's standard transaction weight counts as a failure.
+
+The library takes part through its public API (`SimpleCoinSelectionModel`,
+`SimpleMILPSolver`) with a time limit, the same sizing and the minimum viable
+change as its `min_change_sats`; the result keeps its `is_optimal`.
+
+```bash
+poetry run python -m simulation.report                  # every scenario
+poetry run python -m simulation.report --scenario merchant --events 500 --seed 2
+```
+
+The report prints one markdown table per scenario. "Fees + spending the final
+UTXOs" adds what spending every UTXO left at the end would cost at the
+long-term fee rate: a wallet that pays less now by leaving more UTXOs behind
+pays for them later. Selection times are the
+Python ports', not Core's C++.
