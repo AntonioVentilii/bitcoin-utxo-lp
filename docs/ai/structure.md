@@ -2,7 +2,8 @@
 
 ```
 src/bitcoin_utxo_lp/
-  types.py     plain data: UTXO, TxSizing, SelectionParams, SelectionResult
+  types.py     plain data: UTXO, TxSizing, SelectionParams, Payment,
+               BatchSelectionParams, SelectionResult
   model.py     builds the PuLP problems from the types; owns fee rounding
   solver.py    runs CBC on a model and turns the answer into a SelectionResult
   __init__.py  the public API: everything a caller imports, and only that
@@ -21,9 +22,9 @@ Dependencies point one way: `solver.py` imports `model.py`, which imports `types
 Where new code goes:
 
 - A new data type a caller sees: `types.py`, exported from `__init__.py`.
-- A new formulation of the problem (for example several payments in one transaction): a
-  new model class in `model.py`, or a new module beside it once `model.py` holds more
-  than one model, exported from `__init__.py`.
+- A new formulation of the problem: a new model class in `model.py`, exported from
+  `__init__.py`, as `BatchCoinSelectionModel` is. When `model.py` holds a model with its
+  own constraints beside `SimpleCoinSelectionModel`, give it a module of its own.
 - A new way of running a model: `solver.py`.
 - Code that only measures or compares the library (a baseline algorithm, a scenario, a
   report): `simulation/`, run as `python -m simulation.<module>`. Its tests are

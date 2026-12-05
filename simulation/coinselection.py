@@ -67,7 +67,10 @@ class SelectionAlgorithm(StrEnum):
 
 
 def fee_for(feerate: int, vbytes: int) -> int:
-    """CFeeRate::GetFee: the fee for a size, rounded up, at least 1 sat."""
+    """
+    CFeeRate::GetFee: the fee for a size, rounded up, at least 1 sat. Since
+    v27 Core rounds up (std::ceil); older versions truncated.
+    """
     fee = -(-feerate * vbytes // 1000)
     if fee == 0 and vbytes != 0 and feerate > 0:
         return 1
@@ -596,8 +599,11 @@ def largest_first(
     amount = 0
     weight = 0
     for group in sorted(utxo_pool, key=_descending_effval_weight):
-        if group.effective_value <= 0 or weight + group.weight > max_selection_weight:
+        if group.effective_value <= 0:
             break
+        # A heavy coin may not fit where a lighter, smaller one still does.
+        if weight + group.weight > max_selection_weight:
+            continue
         chosen.append(group)
         amount += group.effective_value
         weight += group.weight

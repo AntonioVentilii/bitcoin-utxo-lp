@@ -6,7 +6,7 @@ from typing import Sequence
 
 import pulp
 
-from .types import UTXO, SelectionParams
+from .types import UTXO, BatchSelectionParams, SelectionParams, TxSizing
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,3 +158,40 @@ class SimpleCoinSelectionModel:
         vbytes_i = self._ceil_int(vbytes)
         fee = math.ceil(float(p.fee_rate_sat_per_vb) * float(vbytes_i))
         return int(fee), int(vbytes_i)
+
+
+@dataclass(frozen=True, slots=True)
+class BatchCoinSelectionModel:
+    """
+    Pays several recipients in one transaction, with one change output.
+
+    The size and the balance of the transaction see the payments only through
+    their totals, so the problem is the single-payment one for the sum of the
+    amounts and of the output vbytes: as_single_payment() builds that model,
+    and it gives the batch the same rounding, change and seed guarantees.
+    """
+
+    utxos: Sequence[UTXO]
+    params: BatchSelectionParams
+
+    def as_single_payment(self) -> SimpleCoinSelectionModel:
+        p = self.params
+        if not p.payments:
+            raise ValueError("No payments provided")
+        if any(payment.amount_sats <= 0 for payment in p.payments):
+            raise ValueError("Every payment amount_sats must be > 0")
+        return SimpleCoinSelectionModel(
+            utxos=self.utxos,
+            params=SelectionParams(
+                target_sats=sum(payment.amount_sats for payment in p.payments),
+                fee_rate_sat_per_vb=p.fee_rate_sat_per_vb,
+                min_change_sats=p.min_change_sats,
+                sizing=TxSizing(
+                    base_overhead_vbytes=p.base_overhead_vbytes,
+                    recipient_output_vbytes=sum(
+                        payment.output_vbytes for payment in p.payments
+                    ),
+                    change_output_vbytes=p.change_output_vbytes,
+                ),
+            ),
+        )

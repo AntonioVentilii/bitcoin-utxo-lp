@@ -15,8 +15,10 @@ ___
 - [Core Concepts](#-core-concepts)
     - [UTXO](#utxo)
     - [Selection Parameters](#selection-parameters)
+    - [Batch Parameters](#batch-parameters)
 - [Optimisation Models](#-optimisation-models)
     - [SimpleCoinSelectionModel](#simplecoinselectionmodel)
+    - [BatchCoinSelectionModel](#batchcoinselectionmodel)
     - [Solvers](#solvers)
 - [Solution Object](#-solution-object)
 - [Testing Philosophy](#-testing-philosophy)
@@ -30,6 +32,7 @@ ___
 
 * 🔢 **MILP coin selection model**, solved with CBC through PuLP
 * ⚖️ Minimises the transaction fee
+* 📦 Pays one recipient or a batch of recipients in one transaction
 * 📏 Fees reported in whole **vbytes** and whole sats, rounded up as wallets do
 * 🔄 Deterministic and reproducible solutions
 * 🧪 Covered by exhaustive, scenario and property-based tests
@@ -132,6 +135,32 @@ TxSizing(
 
 Together with the UTXOs, these parameters fully define the optimisation problem.
 
+### Batch Parameters
+
+To pay several recipients in one transaction, each recipient is a `Payment`:
+
+```python
+Payment(
+    amount_sats: int,
+    output_vbytes: float,
+)
+
+BatchSelectionParams(
+    payments: Sequence[Payment],
+    fee_rate_sat_per_vb: float,
+    min_change_sats: int,
+    base_overhead_vbytes: float,
+    change_output_vbytes: float,
+)
+```
+
+The transaction then has every payment output and one change output:
+
+```
+tx_vbytes = ceil(base_overhead + Σ output_vbytes + change_output + Σ input_vbytes)
+fee_sats  = ceil(tx_vbytes × fee_rate_sat_per_vb)
+```
+
 ## 🧮 Optimisation Models
 
 ### SimpleCoinSelectionModel
@@ -151,11 +180,32 @@ Encodes the selection problem as a mixed-integer program:
 
 The model is built with PuLP and does not depend on a specific solver.
 
+### BatchCoinSelectionModel
+
+Pays several recipients in one transaction, with one change output:
+
+```python
+model = BatchCoinSelectionModel(utxos, batch_params)
+solution = SimpleMILPSolver().solve(model)
+```
+
+The size and the balance of the transaction see the payments only through their
+totals, so the batch is solved as `SimpleCoinSelectionModel` paying the sum of the
+amounts through outputs of the summed size (`as_single_payment()`). It has the same
+guarantees: integer vbytes and fee rounded up, change at least `min_change_sats`, the
+seed pass, `ValueError` for invalid parameters (no payments, or an amount that is not
+positive).
+
+One batch pays the overhead and the change output once instead of once per payment,
+and often needs fewer inputs: on the five-withdrawal case in
+`tests/test_batch_model.py`, at 12.3 sat/vB, the batch costs 3,555 sats against
+8,562 for five separate transactions.
+
 ### Solvers
 
 #### SimpleMILPSolver
 
-* Solves the model with CBC, seeded by a quick first pass (`build_seed`) that finds a
+* Solves either model with CBC, seeded by a quick first pass (`build_seed`) that finds a
   valid selection fast even on very large UTXO sets
 * Raises `RuntimeError` when no selection can fund the target
 * With `time_limit_seconds`, returns the best selection found when time runs out;
@@ -169,7 +219,7 @@ The solver returns a structured result:
 ```python
 solution.selected           # tuple of chosen UTXOs
 solution.total_input_sats
-solution.total_output_sats  # recipient + change
+solution.total_output_sats  # payments + change
 solution.fee_sats
 solution.change_sats
 solution.tx_vbytes
