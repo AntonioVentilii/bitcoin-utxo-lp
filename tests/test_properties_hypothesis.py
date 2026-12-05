@@ -17,8 +17,11 @@ from bitcoin_utxo_lp import (
 st_input_vbytes = st.sampled_from([58.0, 68.0, 91.0, 148.0])
 
 
+Case = tuple[list[UTXO], SelectionParams]
+
+
 @st.composite
-def st_case(draw):
+def st_case(draw: st.DrawFn) -> Case:
     n = draw(st.integers(min_value=3, max_value=18))
     utxos = [
         UTXO(
@@ -57,7 +60,7 @@ def st_case(draw):
 
 @settings(max_examples=50, deadline=None)
 @given(st_case())
-def test_property_invariants_or_infeasible(case) -> None:
+def test_property_invariants_or_infeasible(case: Case) -> None:
     utxos, params = case
 
     model = SimpleCoinSelectionModel(utxos=utxos, params=params)
