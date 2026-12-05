@@ -169,12 +169,15 @@ fee_sats  = ceil(tx_vbytes × fee_rate_sat_per_vb)
 Encodes the selection problem as a mixed-integer program:
 
 * Binary variable per UTXO (`x_i ∈ {0,1}`)
-* Integer variables for the change, the transaction vbytes and the fee, so the
-  model optimises the same rounded figures the result reports
+* Integer variables for the transaction vbytes and the fee, so the model optimises
+  the same rounded figures the result reports
 * Constraints:
 
     * selected_value = target + change + fee
     * change ≥ min_change (a change output is always created)
+    * the balance is written in two digits of base B (about the square root of the
+      largest amount), joined by an integer carry, so it stays exact to the sat on
+      wallets worth hundreds of bitcoin
 * Objective:
 
     * minimise the fee, then the vbytes among equal fees

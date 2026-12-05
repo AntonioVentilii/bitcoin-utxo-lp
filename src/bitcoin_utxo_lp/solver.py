@@ -12,6 +12,12 @@ from .waste_model import WasteCoinSelectionModel
 
 _FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
 
+# CBC 2.10, warm-started, made Gomory cuts that cut off every selection
+# better than the seed and then reported the seed as optimal. Without them it
+# proves the same selections in about the same time; without TwoMir cuts as
+# well it was four times slower.
+_EXACT_CBC_OPTIONS = ("gomory off",)
+
 
 @dataclass(frozen=True, slots=True)
 class SimpleMILPSolver:
@@ -149,23 +155,23 @@ def _warm_start(
     problem: tuple[
         pulp.LpProblem,
         list[pulp.LpVariable],
-        pulp.LpVariable,
+        pulp.LpAffineExpression,
         pulp.LpVariable,
         pulp.LpVariable,
     ],
     seed: list[UTXO],
 ) -> None:
-    """Sets the seed and its rounded figures as the initial values of build()."""
-    _, x_vars, change_var, fee_var, vbytes_var = problem
+    """
+    Sets the seed and its rounded figures as the initial values of build().
+    CBC completes the balance's carry and change digits from them.
+    """
+    _, x_vars, _, fee_var, vbytes_var = problem
     fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(seed)
     seed_set = set(seed)
     for utxo, x in zip(model.utxos, x_vars):
         x.setInitialValue(1 if utxo in seed_set else 0)
     fee_var.setInitialValue(fee_sats)
     vbytes_var.setInitialValue(tx_vbytes)
-    change_var.setInitialValue(
-        sum(u.value_sats for u in seed) - model.params.target_sats - fee_sats
-    )
 
 
 def _deadline(time_limit_seconds: int | None) -> float | None:
@@ -234,7 +240,10 @@ def _solve_optional(
     if time_left is None or time_left > 0:
         prob.solve(
             pulp.PULP_CBC_CMD(
-                msg=False, timeLimit=time_left, warmStart=seed is not None
+                msg=False,
+                timeLimit=time_left,
+                warmStart=seed is not None,
+                options=list(_EXACT_CBC_OPTIONS),
             )
         )
 

@@ -286,9 +286,10 @@ def test_exhaustive_least_waste_small_instance(
 # A wallet worth hundreds of bitcoin, drawn from a fixed seed: inputs of 1 to
 # 500 BTC, so a whole sat is a relative step near 1e-11. Half the targets are
 # met by some subset with no change output. On such values CBC's tolerances
-# once let the waste solver prove a worse selection optimal, or call a feasible
-# problem infeasible, through an integer change of billions of sats and the
-# big-M bounds of one problem for both transaction shapes.
+# once let both solvers prove a worse selection optimal, or call a feasible
+# problem infeasible: through a balance row of values near 1e11 sats, an
+# integer change of billions of sats and, in the waste solver, the big-M bounds
+# of one problem for both transaction shapes.
 def _large_wallet(seed: int) -> tuple[list[UTXO], SelectionParams]:
     rng = random.Random(seed)
     utxos = [
@@ -326,6 +327,32 @@ def _large_wallet(seed: int) -> tuple[list[UTXO], SelectionParams]:
         sizing=sizing,
     )
     return utxos, params
+
+
+# The first 40 wallets, and wallets the fee solver once proved a worse
+# selection optimal on: with the balance in one row of values up to 1e11 sats,
+# CBC 2.10's preprocessing and cuts dropped the optimum (128: it fixed inputs
+# the optimum needs) or, warm-started, its Gomory cuts cut off everything
+# better than the seed (212: the seed's fee 3927 against 3827). Among the
+# first 40, eight were not proven optimal.
+@pytest.mark.parametrize("seed", [*range(40), 72, 105, 122, 128, 169, 179, 194, 212])
+def test_exhaustive_least_fee_large_values(seed: int) -> None:
+    utxos, params = _large_wallet(seed)
+    model = SimpleCoinSelectionModel(utxos=utxos, params=params)
+    try:
+        best_obj, _best_sel = _best_by_exhaustive_search(params=params, utxos=utxos)
+    except RuntimeError:
+        # A few wallets cannot pay their target with a change output.
+        with pytest.raises(RuntimeError):
+            SimpleMILPSolver(time_limit_seconds=10).solve(model)
+        return
+
+    res = SimpleMILPSolver(time_limit_seconds=10).solve(model)
+
+    assert res.is_optimal
+    assert res.fee_sats == best_obj.fee_sats
+    assert res.tx_vbytes == best_obj.tx_vbytes
+    assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats
 
 
 # Long-term and discard rates other than the defaults, so a model that ignored
