@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import math
+import time
 from dataclasses import dataclass
+from typing import Sequence
 
 import pulp
 
 from .model import SimpleCoinSelectionModel
 from .types import UTXO, SelectionResult
+
+_FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,53 +23,66 @@ class SimpleMILPSolver:
       - If no feasible solution exists under that policy, it will fail (by design).
       - With a time limit, the best solution found so far is returned with
         is_optimal=False when the solver could not prove it optimal in time.
+        The limit is shared by the seed pass and the exact model; building
+        the models for very large UTXO sets takes extra time on top.
     """
 
     time_limit_seconds: int | None = None
 
     def solve(self, model: SimpleCoinSelectionModel) -> SelectionResult:
-        prob, x_vars, change_var, _fee_expr, _vbytes_expr = model.build()
+        deadline = (
+            None
+            if self.time_limit_seconds is None
+            else time.monotonic() + self.time_limit_seconds
+        )
 
-        # Pick a solver.
-        # CBC is bundled with many PuLP installs; this is the usual default.
-        solver = pulp.PULP_CBC_CMD(msg=False, timeLimit=self.time_limit_seconds)
-        prob.solve(solver)
+        seed = self._seed_selection(model, deadline)
+
+        prob, x_vars, change_var, fee_var, vbytes_var = model.build()
+        if seed is not None:
+            fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(seed)
+            seed_set = set(seed)
+            for utxo, x in zip(model.utxos, x_vars):
+                x.setInitialValue(1 if utxo in seed_set else 0)
+            fee_var.setInitialValue(fee_sats)
+            vbytes_var.setInitialValue(tx_vbytes)
+            change_var.setInitialValue(
+                sum(u.value_sats for u in seed) - model.params.target_sats - fee_sats
+            )
+
+        prob.solve(
+            pulp.PULP_CBC_CMD(
+                msg=False,
+                timeLimit=_remaining_seconds(deadline),
+                warmStart=seed is not None,
+            )
+        )
 
         # LpStatus reports "Optimal" even when the time limit stopped the search
         # on a merely feasible solution; sol_status tells the two apart.
-        if prob.sol_status not in (
-            pulp.LpSolutionOptimal,
-            pulp.LpSolutionIntegerFeasible,
-        ):
+        if prob.sol_status in _FOUND:
+            selected = _read_selection(model.utxos, x_vars)
+            is_optimal = prob.sol_status == pulp.LpSolutionOptimal
+        elif seed is not None:
+            selected = seed
+            is_optimal = False
+        else:
             raise RuntimeError(
                 f"No solution found. Status: {pulp.LpSolution[prob.sol_status]}"
             )
-
-        selected: list[UTXO] = []
-        for utxo, x in zip(model.utxos, x_vars):
-            xv = x.value()
-            if xv is None:
-                continue
-            if xv > 0.5:
-                selected.append(utxo)
-
-        change_val = change_var.value()
-        if change_val is None:
-            raise RuntimeError("Solver returned no change value")
 
         # Recompute fee/vbytes in a deterministic integer way
         fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(selected)
 
         # Sanity: compute change from balance with integer fee/vbytes
         total_in = sum(u.value_sats for u in selected)
-        target = model.params.target_sats
-        change_sats = total_in - target - fee_sats
+        change_sats = total_in - model.params.target_sats - fee_sats
 
-        # Enforce policy sanity (since we recompute fee with ceil)
+        # The model already works in rounded integers; this only guards against
+        # the solver's floating-point tolerances drifting by a sat.
         if change_sats < model.params.min_change_sats:
             raise RuntimeError(
-                "Solution violates min_change after integer fee rounding. "
-                "Try slightly higher UTXO sum or adjust sizing/feerate rounding."
+                "Solution violates min_change after integer fee rounding."
             )
 
         return SelectionResult(
@@ -72,5 +90,27 @@ class SimpleMILPSolver:
             change_sats=int(change_sats),
             fee_sats=int(fee_sats),
             tx_vbytes=int(tx_vbytes),
-            is_optimal=prob.sol_status == pulp.LpSolutionOptimal,
+            is_optimal=is_optimal,
         )
+
+    def _seed_selection(
+        self, model: SimpleCoinSelectionModel, deadline: float | None
+    ) -> list[UTXO] | None:
+        prob, x_vars = model.build_seed()
+        prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=_remaining_seconds(deadline)))
+        if prob.sol_status not in _FOUND:
+            return None
+        return _read_selection(model.utxos, x_vars)
+
+
+def _remaining_seconds(deadline: float | None) -> int | None:
+    # CBC needs at least a second to return the incumbent it holds.
+    if deadline is None:
+        return None
+    return max(1, math.ceil(deadline - time.monotonic()))
+
+
+def _read_selection(
+    utxos: Sequence[UTXO], x_vars: Sequence[pulp.LpVariable]
+) -> list[UTXO]:
+    return [u for u, x in zip(utxos, x_vars) if (x.value() or 0) > 0.5]

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import math
+
+import pulp
 import pytest
 
 from bitcoin_utxo_lp import (
@@ -83,3 +86,55 @@ def test_infeasible_due_to_min_change_raises() -> None:
 
     with pytest.raises(RuntimeError):
         SimpleMILPSolver().solve(SimpleCoinSelectionModel([utxo], params))
+
+
+@pytest.mark.parametrize("fee_rate", [3.7, 12.3])
+def test_fractional_fee_rate_is_feasible(fee_rate: float) -> None:
+    # An obviously fundable payment: the fee is not a whole number of sats
+    # before rounding, and the solver must still find the two largest inputs.
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=67.75)
+        for i, v in enumerate([50_000, 30_000, 20_000, 8_000])
+    ]
+    params = SelectionParams(
+        target_sats=60_000,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+
+    res = SimpleMILPSolver().solve(SimpleCoinSelectionModel(utxos, params))
+
+    assert {u.value_sats for u in res.selected} == {50_000, 30_000}
+    assert res.tx_vbytes == math.ceil(72 + 2 * 67.75)
+    assert res.fee_sats == math.ceil(fee_rate * res.tx_vbytes)
+    assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats
+    assert res.change_sats >= params.min_change_sats
+
+
+@pytest.mark.parametrize("fee_rate", [1.0, 3.7, 12.3])
+def test_seed_selection_is_valid_after_rounding(fee_rate: float) -> None:
+    # The seed pass keeps a margin for rounding, so whatever it selects must
+    # still leave at least min_change once the fee is rounded up.
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=s)
+        for i, (v, s) in enumerate(
+            [(50_000, 67.75), (30_000, 57.5), (20_000, 91.0), (8_000, 148.0)]
+        )
+    ]
+    params = SelectionParams(
+        target_sats=60_000,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+    model = SimpleCoinSelectionModel(utxos, params)
+
+    prob, x_vars = model.build_seed()
+    prob.solve(pulp.PULP_CBC_CMD(msg=False))
+    selected = [u for u, x in zip(utxos, x_vars) if (x.value() or 0) > 0.5]
+    fee_sats, _ = model.evaluate_fee_and_vbytes(selected)
+
+    assert selected
+    total_in = sum(u.value_sats for u in selected)
+    assert total_in - params.target_sats - fee_sats >= params.min_change_sats
