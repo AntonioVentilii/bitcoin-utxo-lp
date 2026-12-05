@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+import time
 from typing import Any
 
 import pulp
@@ -88,6 +90,59 @@ def test_infeasible_due_to_min_change_raises() -> None:
         SimpleMILPSolver().solve(SimpleCoinSelectionModel([utxo], params))
 
 
+@pytest.mark.parametrize("fee_rate", [3.7, 12.3])
+def test_fractional_fee_rate_is_feasible(fee_rate: float) -> None:
+    # An obviously fundable payment: the fee is not a whole number of sats
+    # before rounding. Two inputs are needed and enough; {50k, 30k} and
+    # {50k, 20k} cost the same, so only the count is asserted.
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=67.75)
+        for i, v in enumerate([50_000, 30_000, 20_000, 8_000])
+    ]
+    params = SelectionParams(
+        target_sats=60_000,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+
+    res = SimpleMILPSolver().solve(SimpleCoinSelectionModel(utxos, params))
+
+    assert len(res.selected) == 2
+    assert res.tx_vbytes == math.ceil(72 + 2 * 67.75)
+    assert res.fee_sats == math.ceil(fee_rate * res.tx_vbytes)
+    assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats
+    assert res.change_sats >= params.min_change_sats
+
+
+@pytest.mark.parametrize("fee_rate", [1.0, 3.7, 12.3])
+def test_seed_selection_is_valid_after_rounding(fee_rate: float) -> None:
+    # The seed pass keeps a margin for rounding, so whatever it selects must
+    # still leave at least min_change once the fee is rounded up.
+    utxos = [
+        UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=s)
+        for i, (v, s) in enumerate(
+            [(50_000, 67.75), (30_000, 57.5), (20_000, 91.0), (8_000, 148.0)]
+        )
+    ]
+    params = SelectionParams(
+        target_sats=60_000,
+        fee_rate_sat_per_vb=fee_rate,
+        min_change_sats=546,
+        sizing=_default_sizing(),
+    )
+    model = SimpleCoinSelectionModel(utxos, params)
+
+    prob, x_vars = model.build_seed()
+    prob.solve(pulp.PULP_CBC_CMD(msg=False))
+    selected = [u for u, x in zip(utxos, x_vars) if (x.value() or 0) > 0.5]
+    fee_sats, _ = model.evaluate_fee_and_vbytes(selected)
+
+    assert selected
+    total_in = sum(u.value_sats for u in selected)
+    assert total_in - params.target_sats - fee_sats >= params.min_change_sats
+
+
 def _stop_cbc_with(monkeypatch: pytest.MonkeyPatch, sol_status: int) -> None:
     # A real time limit is not reproducible, so replay what PuLP reports when
     # CBC stops early: LpStatus still says "Optimal" (or "Not Solved"), and
@@ -142,3 +197,36 @@ def test_time_limit_without_any_selection_raises(
         SimpleMILPSolver(time_limit_seconds=1).solve(
             SimpleCoinSelectionModel([utxo], params)
         )
+
+
+def test_exact_pass_is_skipped_once_the_time_limit_is_spent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    utxo = UTXO(txid="a" * 64, vout=0, value_sats=1000, input_vbytes=68.0)
+    params = SelectionParams(
+        target_sats=300,
+        fee_rate_sat_per_vb=1.0,
+        min_change_sats=1,
+        sizing=_default_sizing(),
+    )
+    calls: list[str] = []
+
+    # The seed pass finds a selection but uses up the whole limit.
+    def slow_seed_solve(self: pulp.LpProblem, *_args: Any, **_kwargs: Any) -> int:
+        calls.append(self.name)
+        time.sleep(1.1)
+        for var in self.variables():
+            var.varValue = 1
+        self.sol_status = pulp.LpSolutionIntegerFeasible
+        self.status = pulp.LpStatusOptimal
+        return int(self.status)
+
+    monkeypatch.setattr(pulp.LpProblem, "solve", slow_seed_solve)
+
+    res = SimpleMILPSolver(time_limit_seconds=1).solve(
+        SimpleCoinSelectionModel([utxo], params)
+    )
+
+    assert calls == ["coin_selection_seed"]
+    assert not res.is_optimal
+    assert res.selected == (utxo,)
