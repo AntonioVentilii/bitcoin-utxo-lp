@@ -37,3 +37,4 @@ In `simulation/` (not published; import from `simulation.<module>`):
 | `positive_groups`                             | `coinselection.py:218`    | The groups worth more than their fee                                 |
 | `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:232` | The algorithms |
 | `choose_selection_result`                     | `coinselection.py:632`    | What the Core wallet does: every algorithm, least waste wins         |
+| `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |
