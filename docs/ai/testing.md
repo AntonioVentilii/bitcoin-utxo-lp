@@ -6,7 +6,7 @@ the project's environment when run inside it.
 
 | File                                     | What it proves                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------- |
-| `tests/test_unit_simple_model.py`        | Known cases by hand, fractional fee rates, the seed pass, time-limit paths  |
+| `tests/test_unit_simple_model.py`        | Known cases by hand, fractional fee rates, the seed pass and the greedy seed, time-limit paths |
 | `tests/test_batch_model.py`              | Batches by hand, their invariants, invalid batches, batch against one by one |
 | `tests/test_waste_model.py`              | The waste model by hand: consolidation, one input, changeless, its limit, rounding, time limit |
 | `tests/test_optimality_exhaustive.py`    | The solver's fee equals the best of every subset, at several fee rates, for one payment and for batches of 2 and 3; the waste solver's waste, written out again in the test, equals the best of every subset |
