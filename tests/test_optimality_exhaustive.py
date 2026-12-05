@@ -200,27 +200,30 @@ def _waste_by_hand(params: SelectionParams, selected: list[UTXO]) -> int | None:
     rate = params.fee_rate_sat_per_vb
     sizing = params.sizing
     fixed = sizing.base_overhead_vbytes + sizing.recipient_output_vbytes
-    inputs_vb = sum(u.input_vbytes for u in selected)
     total_in = sum(u.value_sats for u in selected)
 
     def fee(fee_rate: float, vbytes: float) -> int:
         return math.ceil(fee_rate * math.ceil(vbytes))
 
-    spend_fee = fee(DISCARD_RATE, CHANGE_SPEND_VBYTES)
-    cost_of_change = fee(rate, sizing.change_output_vbytes) + spend_fee
-    left_out = fee(rate, fixed) + sum(
-        fee(LONG_TERM_RATE, u.input_vbytes) for u in selected
+    input_waste = sum(
+        fee(rate, u.input_vbytes) - fee(LONG_TERM_RATE, u.input_vbytes)
+        for u in selected
     )
+    cost_of_change = fee(rate, sizing.change_output_vbytes) + fee(
+        DISCARD_RATE, CHANGE_SPEND_VBYTES
+    )
+    effective_value = sum(u.value_sats - fee(rate, u.input_vbytes) for u in selected)
+    excess = effective_value - params.target_sats - fee(rate, fixed)
 
     wastes = []
-    changeless_fee = fee(rate, fixed + inputs_vb)
-    excess = total_in - params.target_sats - changeless_fee
     if 0 <= excess <= cost_of_change:
-        wastes.append(changeless_fee + excess - left_out)
-    change_fee = fee(rate, fixed + sizing.change_output_vbytes + inputs_vb)
-    change = total_in - params.target_sats - change_fee
-    if change >= max(params.min_change_sats, 1):
-        wastes.append(change_fee + spend_fee - left_out)
+        wastes.append(input_waste + excess)
+    tx_fee = fee(
+        rate,
+        fixed + sizing.change_output_vbytes + sum(u.input_vbytes for u in selected),
+    )
+    if total_in - params.target_sats - tx_fee >= max(params.min_change_sats, 1):
+        wastes.append(input_waste + cost_of_change)
     return min(wastes, default=None)
 
 

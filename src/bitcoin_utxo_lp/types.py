@@ -83,10 +83,10 @@ class WasteEvaluation:
     """
     The transaction a selection makes under WasteCoinSelectionModel.
 
-    change_sats is 0 when the transaction has no change output; fee_sats then
-    includes excess_sats, what the inputs leave beyond the fee the transaction
-    needs, given to the miners. waste_sats is Bitcoin Core's waste metric for
-    it, in whole sats.
+    change_sats is 0 when the transaction has no change output; fee_sats is
+    then all the inputs leave above the target, excess_sats (Bitcoin Core's
+    excess, given to the miners) included. waste_sats is Bitcoin Core's waste
+    metric for it, in whole sats.
     """
 
     change_sats: int
