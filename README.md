@@ -149,8 +149,19 @@ Measured on a laptop with CBC 2.10, the version PuLP ships.
 ### Pay several recipients at once
 
 ```python
-from bitcoin_utxo_lp import BatchCoinSelectionModel, BatchSelectionParams, Payment
+from bitcoin_utxo_lp import (
+    UTXO,
+    BatchCoinSelectionModel,
+    BatchSelectionParams,
+    Payment,
+    SimpleMILPSolver,
+)
 
+hot_wallet = [
+    UTXO(txid="a" * 64, vout=0, value_sats=1_150_000, input_vbytes=57.5),  # P2TR
+    UTXO(txid="b" * 64, vout=1, value_sats=640_000, input_vbytes=67.75),  # P2WPKH
+    UTXO(txid="c" * 64, vout=0, value_sats=310_000, input_vbytes=67.75),
+]
 params = BatchSelectionParams(
     payments=[
         Payment(amount_sats=150_000, output_vbytes=31.0),  # P2WPKH address
@@ -163,8 +174,13 @@ params = BatchSelectionParams(
     change_output_vbytes=31.0,
 )
 result = SimpleMILPSolver(time_limit_seconds=5).solve(
-    BatchCoinSelectionModel(utxos, params)
+    BatchCoinSelectionModel(hot_wallet, params)
 )
+print([u.value_sats for u in result.selected], result.fee_sats, result.change_sats)
+```
+
+```
+[1150000] 2510 502490
 ```
 
 The full script is [examples/batch_payments.py](examples/batch_payments.py).
@@ -174,12 +190,39 @@ The full script is [examples/batch_payments.py](examples/batch_payments.py).
 The same wallet and the same 200,000-sat payment, solved by both models:
 
 ```python
-from bitcoin_utxo_lp import WasteCoinSelectionModel, WasteMILPSolver
-
-fee_result = SimpleMILPSolver().solve(SimpleCoinSelectionModel(wallet, params))
-waste_result = WasteMILPSolver().solve(
-    WasteCoinSelectionModel(wallet, params, change_spend_vbytes=68.0)
+from bitcoin_utxo_lp import (
+    UTXO,
+    SelectionParams,
+    SimpleCoinSelectionModel,
+    SimpleMILPSolver,
+    TxSizing,
+    WasteCoinSelectionModel,
+    WasteMILPSolver,
 )
+
+wallet = [
+    UTXO(txid=c * 64, vout=0, value_sats=v, input_vbytes=68.0)
+    for c, v in zip("abcde", [500_000, 120_000, 81_500, 40_000, 12_000])
+]
+sizing = TxSizing(
+    base_overhead_vbytes=10.5,
+    recipient_output_vbytes=31.0,
+    change_output_vbytes=31.0,
+)
+
+for rate in (2.0, 25.0):
+    params = SelectionParams(
+        target_sats=200_000,
+        fee_rate_sat_per_vb=rate,
+        min_change_sats=546,
+        sizing=sizing,
+    )
+    fee_result = SimpleMILPSolver().solve(SimpleCoinSelectionModel(wallet, params))
+    waste_result = WasteMILPSolver().solve(
+        WasteCoinSelectionModel(wallet, params, change_spend_vbytes=68.0)
+    )
+    for name, r in (("fee", fee_result), ("waste", waste_result)):
+        print(rate, name, [u.value_sats for u in r.selected], r.fee_sats)
 ```
 
 | Fee rate  | Model | Inputs spent (sats)                         | Fee now |
@@ -400,8 +443,9 @@ solution.is_optimal         # False if a time limit stopped the search early
 
 - **Optimality is checked against brute force.** `tests/test_optimality_exhaustive.py`
   tries every subset of small wallets, at whole and fractional fee rates, and of
-  wallets with inputs of 1 to 500 BTC, and checks that each model finds the cheapest
-  one. It also keeps the cases where CBC once returned a wrong answer.
+  wallets with inputs of 1 to 500 BTC, and checks that each model finds the best one
+  there is: the least fee for the fee and batch models, the least waste for the waste
+  model. It also keeps the cases where CBC once returned a wrong answer.
 - **Invariants on random inputs.** Property-based tests (Hypothesis) and a saved set of
   generated cases (`tests/fixtures/cases_v1.json`) check that every selection balances
   to the sat (inputs = payment + fee + change), keeps the change at least
