@@ -138,8 +138,9 @@ class SimpleCoinSelectionModel:
             + 1
         )
         prob += (
-            total_in_expr >= p.target_sats + p.min_change_sats + fee_upper
-        ), "balance_with_rounding_margin"
+            (total_in_expr >= p.target_sats + p.min_change_sats + fee_upper),
+            "balance_with_rounding_margin",
+        )
 
         # The rounded fee only grows with the vbytes, so fewer vbytes is a fee
         # no higher.
