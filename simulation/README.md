@@ -74,8 +74,11 @@ the change fee, the cost of change at the discard fee rate, the minimum viable
 change, the long-term fee rate and a random change target. Then it builds the
 transaction the same way for every algorithm, with the library's fee formula:
 a change output when the change left is at least the minimum viable change,
-otherwise none and the excess goes to the miners. A selection that would be
-over Core's standard transaction weight counts as a failure.
+otherwise none and the excess goes to the miners. The waste MILP decides on
+the change output itself, with Core's per-input fees, and keeps that decision
+(`Choice.has_change`): at fractional fee rates the two can differ. At the whole
+sat/vB rates of the scenarios they agree. A selection that would be over Core's
+standard transaction weight counts as a failure.
 
 The library takes part through its public API with a time limit, the same
 sizing and the minimum viable change as its `min_change_sats`; each result keeps

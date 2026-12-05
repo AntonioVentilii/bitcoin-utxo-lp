@@ -17,7 +17,14 @@ from simulation.scenarios import (
     StepKind,
     generate_scenario,
 )
-from simulation.simulator import Choice, build_transaction, selectors, simulate
+from simulation.simulator import (
+    Choice,
+    WasteMILPSelector,
+    build_transaction,
+    selectors,
+    simulate,
+    transaction_for,
+)
 
 _MIN_VIABLE_CHANGE = 294  # Core's at its 3 sat/vB discard rate
 
@@ -145,6 +152,29 @@ def test_the_waste_milp_finds_the_changeless_match_too() -> None:
     assert waste.changeless == 1
     assert waste.proven_optimal == 1
     assert [u.value_sats for u in waste.final_utxos] == [500_000]
+
+
+def test_the_waste_milps_changeless_decision_is_kept() -> None:
+    # 100 inputs of 1,000 sats at 1.001 sat/vB. With Core's per-input fees
+    # (69 each) the excess is 100,000 - 6,900 - 92,821 - 43 = 236, the cost
+    # of change (32 + 204): changeless. From the transaction's own fee (6,880)
+    # 299 sats of change would be left, above the minimum viable 294.
+    utxos = [UTXO(f"{i:064x}", 0, 1_000, 68) for i in range(100)]
+    params = CoinSelectionParams(effective_feerate=1001, min_change_target=0)
+
+    choice = WasteMILPSelector(time_limit_seconds=10).select(
+        utxos, 92_821, params, random.Random(1)
+    )
+
+    assert choice is not None
+    assert choice.has_change is False
+    assert len(choice.inputs) == 100
+    built = build_transaction(choice.inputs, 92_821, 1001, params.min_viable_change)
+    assert built is not None and built.change_sats == 299
+    kept = transaction_for(choice, 92_821, 1001, params.min_viable_change)
+    assert kept is not None
+    assert kept.change_sats == 0
+    assert kept.fee_sats == 100_000 - 92_821
 
 
 def test_report_prints_a_row_per_algorithm(capsys: pytest.CaptureFixture[str]) -> None:
