@@ -149,22 +149,23 @@ The model is **solver-agnostic**.
 
 #### SimpleMILPSolver
 
-* Uses integer decision variables
-* Guarantees **globally optimal** solutions
-* Suitable for wallets, batching, and backtesting
-
-(An LP-relaxed solver can be added later for heuristics.)
+* Solves the model with CBC
+* Raises `RuntimeError` when no selection can fund the target
+* With `time_limit_seconds`, returns the best selection found when time runs out;
+  `is_optimal` tells whether the solver proved it optimal
 
 ## 📤 Solution Object
 
 The solver returns a structured result:
 
 ```python
-solution.selected_utxos
+solution.selected           # tuple of chosen UTXOs
 solution.total_input_sats
-solution.total_fee_sats
+solution.total_output_sats  # recipient + change
+solution.fee_sats
 solution.change_sats
-solution.is_optimal
+solution.tx_vbytes
+solution.is_optimal         # False if a time limit stopped the search early
 ```
 
 This makes it easy to:

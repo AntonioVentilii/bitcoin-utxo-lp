@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from typing import Any
+
+import pulp
 import pytest
 
 from bitcoin_utxo_lp import (
@@ -50,6 +53,7 @@ def test_solver_single_utxo_happy_path() -> None:
     assert res.fee_sats == 140
     assert res.change_sats == 560
     assert res.tx_vbytes == 140
+    assert res.is_optimal
 
     # invariants
     assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats
@@ -82,3 +86,59 @@ def test_infeasible_due_to_min_change_raises() -> None:
 
     with pytest.raises(RuntimeError):
         SimpleMILPSolver().solve(SimpleCoinSelectionModel([utxo], params))
+
+
+def _stop_cbc_with(monkeypatch: pytest.MonkeyPatch, sol_status: int) -> None:
+    # A real time limit is not reproducible, so replay what PuLP reports when
+    # CBC stops early: LpStatus still says "Optimal" (or "Not Solved"), and
+    # only sol_status tells whether the selection was proven optimal.
+    def fake_solve(self: pulp.LpProblem, *_args: Any, **_kwargs: Any) -> int:
+        found = sol_status in (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
+        # Every UTXO selected; the solver recomputes fee and change itself.
+        for var in self.variables():
+            var.varValue = (1 if var.name.startswith("x_") else 0) if found else None
+        self.sol_status = sol_status
+        self.status = pulp.LpStatusOptimal if found else pulp.LpStatusNotSolved
+        return int(self.status)
+
+    monkeypatch.setattr(pulp.LpProblem, "solve", fake_solve)
+
+
+def test_time_limited_feasible_selection_is_returned_not_optimal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    utxo = UTXO(txid="a" * 64, vout=0, value_sats=1000, input_vbytes=68.0)
+    params = SelectionParams(
+        target_sats=300,
+        fee_rate_sat_per_vb=1.0,
+        min_change_sats=1,
+        sizing=_default_sizing(),
+    )
+    _stop_cbc_with(monkeypatch, pulp.LpSolutionIntegerFeasible)
+
+    res = SimpleMILPSolver(time_limit_seconds=1).solve(
+        SimpleCoinSelectionModel([utxo], params)
+    )
+
+    assert not res.is_optimal
+    assert res.selected == (utxo,)
+    assert res.fee_sats == 140
+    assert res.change_sats == 560
+
+
+def test_time_limit_without_any_selection_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    utxo = UTXO(txid="a" * 64, vout=0, value_sats=1000, input_vbytes=68.0)
+    params = SelectionParams(
+        target_sats=300,
+        fee_rate_sat_per_vb=1.0,
+        min_change_sats=1,
+        sizing=_default_sizing(),
+    )
+    _stop_cbc_with(monkeypatch, pulp.LpSolutionNoSolutionFound)
+
+    with pytest.raises(RuntimeError, match="No solution found"):
+        SimpleMILPSolver(time_limit_seconds=1).solve(
+            SimpleCoinSelectionModel([utxo], params)
+        )
