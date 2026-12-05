@@ -69,6 +69,7 @@ class SelectionResultOut(TypedDict):
     tx_vbytes: nat64
     total_input_sats: nat64
     total_output_sats: nat64
+    is_optimal: bool
 
 
 class SolveErr(TypedDict):
@@ -198,6 +199,7 @@ def solve_utxo_selection(args: SolveArgs) -> SolveResult:
                 "tx_vbytes": res.tx_vbytes,
                 "total_input_sats": res.total_input_sats,
                 "total_output_sats": res.total_output_sats,
+                "is_optimal": res.is_optimal,
             }
         }
 

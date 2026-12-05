@@ -50,6 +50,7 @@ def test_solver_single_utxo_happy_path() -> None:
     assert res.fee_sats == 140
     assert res.change_sats == 560
     assert res.tx_vbytes == 140
+    assert res.is_optimal
 
     # invariants
     assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats

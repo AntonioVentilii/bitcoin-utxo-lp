@@ -114,5 +114,6 @@ def test_exhaustive_optimality_small_instance() -> None:
         SimpleCoinSelectionModel(utxos=utxos, params=params)
     )
 
+    assert res.is_optimal
     assert res.fee_sats == best_obj.fee_sats
     assert res.tx_vbytes == best_obj.tx_vbytes

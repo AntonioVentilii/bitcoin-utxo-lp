@@ -16,6 +16,8 @@ class SimpleMILPSolver:
     Notes:
       - This model ALWAYS creates change and requires change >= min_change_sats.
       - If no feasible solution exists under that policy, it will fail (by design).
+      - With a time limit, the best solution found so far is returned with
+        is_optimal=False when the solver could not prove it optimal in time.
     """
 
     time_limit_seconds: int | None = None
@@ -26,11 +28,16 @@ class SimpleMILPSolver:
         # Pick a solver.
         # CBC is bundled with many PuLP installs; this is the usual default.
         solver = pulp.PULP_CBC_CMD(msg=False, timeLimit=self.time_limit_seconds)
-        status = prob.solve(solver)
+        prob.solve(solver)
 
-        if pulp.LpStatus[status] != "Optimal":
+        # LpStatus reports "Optimal" even when the time limit stopped the search
+        # on a merely feasible solution; sol_status tells the two apart.
+        if prob.sol_status not in (
+            pulp.LpSolutionOptimal,
+            pulp.LpSolutionIntegerFeasible,
+        ):
             raise RuntimeError(
-                f"No optimal solution found. Status: {pulp.LpStatus[status]}"
+                f"No solution found. Status: {pulp.LpSolution[prob.sol_status]}"
             )
 
         selected: list[UTXO] = []
@@ -65,4 +72,5 @@ class SimpleMILPSolver:
             change_sats=int(change_sats),
             fee_sats=int(fee_sats),
             tx_vbytes=int(tx_vbytes),
+            is_optimal=prob.sol_status == pulp.LpSolutionOptimal,
         )
