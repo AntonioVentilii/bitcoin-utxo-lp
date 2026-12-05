@@ -16,7 +16,7 @@ the project's environment when run inside it.
 | `tests/test_simulation_coinselection.py` | The ported Core algorithms on cases by hand; BnB and CoinGrinder against every subset |
 | `tests/test_simulation_feerates.py`      | The request and parsing (with `urlopen` mocked), saving and loading the fee rates, the saved file's shape |
 | `tests/test_simulation_scenarios.py`     | Scenarios are reproducible, fundable, and follow the fee history           |
-| `tests/test_simulation_simulator.py`     | Transactions by hand, non-standard weight rejected; every algorithm gets the same change targets and conserves value on every scenario; the report |
+| `tests/test_simulation_simulator.py`     | Transactions by hand, non-standard weight rejected; every algorithm gets the same change targets and conserves value on every scenario; the waste MILP finds Core's changeless match; the report |
 
 How tests are written here:
 

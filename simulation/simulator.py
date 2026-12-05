@@ -22,6 +22,8 @@ from bitcoin_utxo_lp import (
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
     TxSizing,
+    WasteCoinSelectionModel,
+    WasteMILPSolver,
 )
 from simulation.coinselection import (
     DEFAULT_CONSOLIDATE_FEERATE,
@@ -168,9 +170,19 @@ class CoreSelector:
         return Choice(inputs=tuple(g.utxo for g in selection.groups))
 
 
+def _milp_params(payment_sats: int, params: CoinSelectionParams) -> SelectionParams:
+    """The library's parameters for a payment, keeping Core's minimum viable change."""
+    return SelectionParams(
+        target_sats=payment_sats,
+        fee_rate_sat_per_vb=params.effective_feerate / 1000,
+        min_change_sats=params.min_viable_change,
+        sizing=WITH_CHANGE,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class MILPSelector:
-    """The library, through its public API, keeping Core's minimum viable change."""
+    """The library's fee-minimising model, through its public API."""
 
     time_limit_seconds: int
     name: str = "MILP (bitcoin-utxo-lp)"
@@ -183,16 +195,41 @@ class MILPSelector:
         rng: random.Random,
     ) -> Choice | None:
         model = SimpleCoinSelectionModel(
-            utxos=list(utxos),
-            params=SelectionParams(
-                target_sats=payment_sats,
-                fee_rate_sat_per_vb=params.effective_feerate / 1000,
-                min_change_sats=params.min_viable_change,
-                sizing=WITH_CHANGE,
-            ),
+            utxos=list(utxos), params=_milp_params(payment_sats, params)
         )
         try:
             result = SimpleMILPSolver(self.time_limit_seconds).solve(model)
+        except RuntimeError:
+            return None
+        return Choice(inputs=result.selected, is_optimal=result.is_optimal)
+
+
+@dataclass(frozen=True, slots=True)
+class WasteMILPSelector:
+    """
+    The library's waste-minimising model, through its public API, with Core's
+    long-term and discard fee rates and change spend size for the payment.
+    """
+
+    time_limit_seconds: int
+    name: str = "MILP, waste (bitcoin-utxo-lp)"
+
+    def select(
+        self,
+        utxos: Sequence[UTXO],
+        payment_sats: int,
+        params: CoinSelectionParams,
+        rng: random.Random,
+    ) -> Choice | None:
+        model = WasteCoinSelectionModel(
+            utxos=list(utxos),
+            params=_milp_params(payment_sats, params),
+            change_spend_vbytes=params.change_spend_size,
+            long_term_fee_rate_sat_per_vb=params.long_term_feerate / 1000,
+            discard_fee_rate_sat_per_vb=params.discard_feerate / 1000,
+        )
+        try:
+            result = WasteMILPSolver(self.time_limit_seconds).solve(model)
         except RuntimeError:
             return None
         return Choice(inputs=result.selected, is_optimal=result.is_optimal)
@@ -207,6 +244,7 @@ def selectors(milp_time_limit_seconds: int) -> tuple[Selector, ...]:
         CoreSelector("SRD", _srd),
         CoreSelector("Largest first", _largest_first),
         MILPSelector(milp_time_limit_seconds),
+        WasteMILPSelector(milp_time_limit_seconds),
     )
 
 

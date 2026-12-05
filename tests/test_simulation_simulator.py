@@ -130,6 +130,23 @@ def test_the_milp_proves_its_selections_and_core_finds_a_changeless_one() -> Non
     assert not core.can_prove
 
 
+def test_the_waste_milp_finds_the_changeless_match_too() -> None:
+    feerate = 20_000
+    steps = (
+        Step(StepKind.DEPOSIT, 500_000, feerate),
+        Step(StepKind.DEPOSIT, 201_360, feerate),
+        Step(StepKind.PAYMENT, 199_160, feerate),
+    )
+    scenario = Scenario(spec=SCENARIOS[0], seed=1, steps=steps)
+    by_name = {s.name: s for s in selectors(milp_time_limit_seconds=10)}
+
+    waste = simulate(scenario, by_name["MILP, waste (bitcoin-utxo-lp)"])
+
+    assert waste.changeless == 1
+    assert waste.proven_optimal == 1
+    assert [u.value_sats for u in waste.final_utxos] == [500_000]
+
+
 def test_report_prints_a_row_per_algorithm(capsys: pytest.CaptureFixture[str]) -> None:
     main(["--events", "40", "--scenario", "payouts"])
 
