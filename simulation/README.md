@@ -77,9 +77,12 @@ a change output when the change left is at least the minimum viable change,
 otherwise none and the excess goes to the miners. A selection that would be
 over Core's standard transaction weight counts as a failure.
 
-The library takes part through its public API (`SimpleCoinSelectionModel`,
-`SimpleMILPSolver`) with a time limit, the same sizing and the minimum viable
-change as its `min_change_sats`; the result keeps its `is_optimal`.
+The library takes part through its public API with a time limit, the same
+sizing and the minimum viable change as its `min_change_sats`; each result keeps
+its `is_optimal`. It runs twice: `SimpleCoinSelectionModel`, which minimises the
+payment's fee and always creates change, and `WasteCoinSelectionModel`, which
+minimises Core's waste metric with Core's long-term and discard fee rates and
+change spend size for the payment, and may leave out the change output.
 
 ```bash
 poetry run python -m simulation.report                  # every scenario

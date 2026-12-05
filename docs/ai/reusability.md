@@ -49,6 +49,8 @@ In `simulation/` (not published; import from `simulation.<module>`):
 | `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |
 | `SCENARIOS`, `generate_scenario`             | `scenarios.py:59`, `scenarios.py:92` | The scenario specs and the seeded generator               |
 | `WITH_CHANGE`, `CHANGELESS`                   | `simulator.py:48`         | The P2WPKH `TxSizing` of the simulated transactions                  |
-| `selectors`                                   | `simulator.py:201`        | Every algorithm the report compares, the MILP included               |
-| `build_transaction`                           | `simulator.py:240`        | Fee and change of a payment from its inputs, the same for every algorithm |
-| `simulate`, `SimulationResult`                | `simulator.py:325`, `simulator.py:269` | One scenario with one algorithm, and its totals         |
+| `_milp_params` (private)                      | `simulator.py:173`        | The library's `SelectionParams` for a payment, with Core's minimum viable change |
+| `MILPSelector`, `WasteMILPSelector`           | `simulator.py:184`, `simulator.py:208` | The library's fee and waste models as selectors        |
+| `selectors`                                   | `simulator.py:238`        | Every algorithm the report compares, both MILPs included             |
+| `build_transaction`                           | `simulator.py:278`        | Fee and change of a payment from its inputs, the same for every algorithm |
+| `simulate`, `SimulationResult`                | `simulator.py:363`, `simulator.py:306` | One scenario with one algorithm, and its totals         |

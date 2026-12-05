@@ -242,6 +242,7 @@ Each input's fees are rounded up on their own, as Bitcoin Core does. The default
 `SimpleCoinSelectionModel` minimises the fee of one payment and always creates change,
 so it never consolidates: over a long run of payments it leaves the wallet more UTXOs
 to spend later. Use this model when the wallet's whole life matters, not one payment.
+`simulation/` compares both with Bitcoin Core's wallet over three years of fee rates.
 
 ### Solvers
 
