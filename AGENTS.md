@@ -1,0 +1,67 @@
+# bitcoin-utxo-lp
+
+A Python library that picks which Bitcoin UTXOs fund a payment, as a mixed-integer
+linear program solved by CBC through PuLP. It only selects: it never builds, signs or
+broadcasts a transaction. Published on PyPI as `bitcoin-utxo-lp`. User-facing docs are
+in [README.md](README.md).
+
+## The code standard
+
+Every change follows the [code standard](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md). It is not
+restated here. The pages in [docs/ai/](docs/ai/README.md) add only what is specific to
+this repository.
+
+When two sources disagree, the truth hierarchy in the code standard decides.
+
+## Commands
+
+Python 3.11 or later and Poetry.
+
+| Command                                 | What it does                                  |
+| --------------------------------------- | --------------------------------------------- |
+| `poetry install`                        | Install the library and the dev tools         |
+| `make format`                           | black, ruff format, toml-sort (rewrites files) |
+| `make lint`                             | ruff check with fixes                         |
+| `make typecheck`                        | mypy, strict, over the whole repository       |
+| `make test`                             | bare `pytest`: run it inside the Poetry environment, or use `poetry run pytest` |
+| `poetry run python tests/utils/gen_cases.py` | Regenerate `tests/fixtures/cases_v1.json` |
+
+CI runs the same gates in check-only mode ([pr-and-ci.md](docs/ai/pr-and-ci.md)).
+
+## Layout
+
+```
+src/bitcoin_utxo_lp/   the library: types.py, model.py, solver.py, public API in __init__.py
+tests/                 pytest suites, fixtures/ and utils/gen_cases.py
+examples/              runnable scripts, one scenario each
+canisters/backend/     experimental Internet Computer canister (Kybra); see governance
+.github/workflows/     ci.yml on every pull request, publish.yml on v* tags
+```
+
+## Specific to this repository
+
+- Fees are rounded up to whole vbytes and whole sats as wallets do. The rounding lives
+  in one place, `SimpleCoinSelectionModel.evaluate_fee_and_vbytes`
+  (`src/bitcoin_utxo_lp/model.py:151`), and the MILP models the same integers. Never
+  compute a fee another way in library code.
+- A solver result says whether it is proven optimal (`SelectionResult.is_optimal`). Read
+  PuLP's `sol_status`, never `LpStatus`, which says "Optimal" after a time limit too.
+- Any change to what the solver selects keeps the exhaustive test in
+  `tests/test_optimality_exhaustive.py` passing: it is the proof of optimality.
+
+## Before you start
+
+| You are about to                         | Read first                                                     |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| change the model, the solver or a result | [patterns.md](docs/ai/patterns.md), [workflows/change-the-model.md](docs/ai/workflows/change-the-model.md) |
+| add a type, helper or constant           | [reusability.md](docs/ai/reusability.md)                       |
+| add a file or a folder                   | [structure.md](docs/ai/structure.md)                           |
+| add or change tests                      | [testing.md](docs/ai/testing.md)                               |
+| touch CI, the release or the canister    | [governance.md](docs/ai/governance.md)                         |
+| open a pull request                      | [pr-and-ci.md](docs/ai/pr-and-ci.md)                           |
+
+## Keeping these docs true
+
+A change that adds a pattern, a shared piece of code, a command or a recurring kind of
+change updates the matching page in the same pull request. The map of which page covers
+what is in [governance.md](docs/ai/governance.md#meta-update-map).

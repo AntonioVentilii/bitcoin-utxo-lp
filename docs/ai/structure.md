@@ -1,0 +1,26 @@
+# Structure
+
+```
+src/bitcoin_utxo_lp/
+  types.py     plain data: UTXO, TxSizing, SelectionParams, SelectionResult
+  model.py     builds the PuLP problems from the types; owns fee rounding
+  solver.py    runs CBC on a model and turns the answer into a SelectionResult
+  __init__.py  the public API: everything a caller imports, and only that
+tests/         one file per concern, fixtures/ for saved cases, utils/ for generators
+examples/      runnable scripts, one scenario each, using only the public API
+canisters/     experimental IC canister wrapping the solver (see governance)
+```
+
+Dependencies point one way: `solver.py` imports `model.py`, which imports `types.py`;
+`types.py` imports nothing from the package. Tests, examples and the canister import
+from `bitcoin_utxo_lp`, never from a submodule.
+
+Where new code goes:
+
+- A new data type a caller sees: `types.py`, exported from `__init__.py`.
+- A new formulation of the problem (for example several payments in one transaction): a
+  new model class in `model.py`, or a new module beside it once `model.py` holds more
+  than one model, exported from `__init__.py`.
+- A new way of running a model: `solver.py`.
+- A new top-level folder (a benchmark, a simulator): ask the owner first
+  ([rule 7](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md)).
