@@ -16,7 +16,9 @@ Nobody edits the version or the changelog by hand.
    through the `pypi` environment. Check https://pypi.org/p/bitcoin-utxo-lp shows the
    new version.
 
-release-please runs with the token of the owner's release bot GitHub App
-(`RELEASE_BOT_APP_ID` variable, holding the App's Client ID, which
-`actions/create-github-app-token` takes as `client-id`; `RELEASE_BOT_PRIVATE_KEY` secret): a tag pushed with
+release-please runs with the token of the owner's av-automation GitHub App, which must
+be installed on this repository: `RELEASE_BOT_APP_ID` variable (`4365677`, passed to
+`actions/create-github-app-token` as `client-id`, which takes the App ID too) and
+`RELEASE_BOT_PRIVATE_KEY` secret (the App's private key, the one the owner's other
+repositories use): a tag pushed with
 the workflow's own `GITHUB_TOKEN` would not start `publish.yml`.

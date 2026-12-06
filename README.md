@@ -1,60 +1,193 @@
 # bitcoin-utxo-lp
 
-A **Bitcoin UTXO coin-selection engine** built around a **Mixed-Integer Linear Programming (MILP)** model.
+[![PyPI](https://img.shields.io/pypi/v/bitcoin-utxo-lp)](https://pypi.org/project/bitcoin-utxo-lp/)
+[![Python](https://img.shields.io/pypi/pyversions/bitcoin-utxo-lp)](https://pypi.org/project/bitcoin-utxo-lp/)
+[![CI](https://github.com/AntonioVentilii/bitcoin-utxo-lp/actions/workflows/ci.yml/badge.svg)](https://github.com/AntonioVentilii/bitcoin-utxo-lp/actions/workflows/ci.yml)
 
-This library focuses on **optimal, explainable, and testable** UTXO selection under realistic Bitcoin constraints: fees,
-dust, change outputs, and input sizes.
+**Provably optimal Bitcoin coin selection.** Give it your UTXOs and a payment: it
+returns the inputs that cost the least, and tells you whether it has *proved* that
+no other subset of your UTXOs does better.
 
-___
+```bash
+pip install bitcoin-utxo-lp
+```
 
-## Table of Contents
+```python
+from bitcoin_utxo_lp import UTXO, SelectionParams, TxSizing
+from bitcoin_utxo_lp import SimpleCoinSelectionModel, SimpleMILPSolver
 
-- [Features](#-features)
-- [Installation](#-installation)
-- [Quick Example](#-quick-example)
-- [Core Concepts](#-core-concepts)
-    - [UTXO](#utxo)
-    - [Selection Parameters](#selection-parameters)
-    - [Batch Parameters](#batch-parameters)
-- [Optimisation Models](#-optimisation-models)
-    - [SimpleCoinSelectionModel](#simplecoinselectionmodel)
-    - [BatchCoinSelectionModel](#batchcoinselectionmodel)
-    - [WasteCoinSelectionModel](#wastecoinselectionmodel)
-    - [Solvers](#solvers)
-- [Solution Object](#-solution-object)
-- [Testing Philosophy](#-testing-philosophy)
-- [Type Checking](#️-type-checking)
-- [Safety & Correctness](#-safety--correctness)
-- [License](#-license)
+utxos = [
+    UTXO(txid="a" * 64, vout=0, value_sats=12_000, input_vbytes=68.0),
+    UTXO(txid="b" * 64, vout=1, value_sats=25_000, input_vbytes=68.0),
+    UTXO(txid="c" * 64, vout=2, value_sats=40_000, input_vbytes=58.0),
+    UTXO(txid="d" * 64, vout=3, value_sats=9_500, input_vbytes=91.0),
+    UTXO(txid="e" * 64, vout=4, value_sats=70_000, input_vbytes=68.0),
+    UTXO(txid="f" * 64, vout=5, value_sats=110_000, input_vbytes=148.0),
+]
+params = SelectionParams(
+    target_sats=83_000,
+    fee_rate_sat_per_vb=3.0,
+    min_change_sats=546,
+    sizing=TxSizing(
+        base_overhead_vbytes=10.0,
+        recipient_output_vbytes=31.0,
+        change_output_vbytes=31.0,
+    ),
+)
+
+result = SimpleMILPSolver().solve(SimpleCoinSelectionModel(utxos, params))
+print([u.value_sats for u in result.selected], result.fee_sats, result.is_optimal)
+```
+
+```
+[40000, 70000] 594 True
+```
+
+Two inputs, 198 vB, 594 sats of fee, and a proof that no other combination of the six
+pays less.
 
 ---
 
-## ✨ Features
+## Contents
 
-* 🔢 **MILP coin selection model**, solved with CBC through PuLP
-* ⚖️ Minimises the transaction fee, or Bitcoin Core's waste metric over the wallet's life
-* 📦 Pays one recipient or a batch of recipients in one transaction
-* 📏 Fees reported in whole **vbytes** and whole sats, rounded up as wallets do
-* 🔄 Deterministic and reproducible solutions
-* 🧪 Covered by exhaustive, scenario and property-based tests
+- [Why use it](#why-use-it)
+- [Who it is for](#who-it-is-for)
+- [Results against Bitcoin Core](#results-against-bitcoin-core)
+- [Performance](#performance)
+- [Recipes](#recipes)
+- [Core Concepts](#core-concepts)
+- [Optimisation Models](#optimisation-models)
+- [Solution Object](#solution-object)
+- [Guarantees and tests](#guarantees-and-tests)
+- [Development](#development)
 
-## 📦 Installation
+## Why use it
 
-Using **Poetry** (recommended):
+- **Proven, not guessed.** Wallets pick inputs with heuristics: Bitcoin Core runs
+  Branch and Bound, CoinGrinder, Knapsack and a random draw, and keeps the best of what
+  they found. This library writes the choice as a mixed-integer linear program and
+  solves it with CBC. When `is_optimal` is `True`, no other subset of your UTXOs is
+  cheaper.
+- **Fees exact to the sat.** Vbytes and fees are rounded up to whole units inside the
+  model, as wallets round them, so the fee you are shown is the fee you pay, at
+  fractional rates such as 3.7 sat/vB too.
+- **It can think about tomorrow's fees.** The waste model minimises Bitcoin Core's own
+  waste metric: it consolidates small coins while fees are low, spends as few inputs as
+  it can while they are high, and leaves out the change output when a selection matches
+  the payment closely enough.
+- **One transaction for many recipients.** A batch pays the overhead and the change
+  output once.
+- **Selection only.** No keys, no signing, no network. Your UTXO set never leaves your
+  process.
 
-```bash
-poetry add bitcoin-utxo-lp
+## Who it is for
+
+| You run                                         | Use                        | What you get                                                                                                   |
+| ----------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| An exchange or custodian paying withdrawals     | `BatchCoinSelectionModel`  | One transaction for many payouts. Five withdrawals at 12.3 sat/vB: 3,555 sats batched, 8,562 sent one by one    |
+| A merchant or processor receiving many payments | `WasteCoinSelectionModel`  | Small coins merged while fees are cheap, so the wallet ends with a handful of UTXOs instead of hundreds        |
+| A wallet with its own coin selection            | either model               | A reference: run it on the same UTXOs and see how far your heuristic is from the proven optimum                |
+| Research on coin selection                      | `simulation/`              | Bitcoin Core's algorithms ported to Python, three years of real fee rates, and a reproducible report           |
+
+**When not to use it.** For a personal wallet with a few dozen UTXOs, Bitcoin Core's
+selection is already within a few percent of this one and runs much faster. A MILP
+takes a tenth of a second or more per payment; Core's heuristics take far less. This
+library pays off where many payments and many UTXOs turn small percentages into real
+money, and where a proof of optimality is worth having.
+
+## Results against Bitcoin Core
+
+The [simulator](simulation/README.md) replays a wallet over three years of real fee
+rates (December 2023 to December 2026, from mempool.space). At every payment it asks
+each algorithm which UTXOs to spend: Bitcoin Core v29's wallet (all of its algorithms,
+then the least waste, as Core does), and this library's two models. Every transaction
+is built and priced the same way for all of them.
+
+What counts is the fees paid **plus** what the UTXOs left at the end will cost to
+spend (at 10 sat/vB, Core's long-term rate): a wallet that saves today by leaving
+hundreds of small coins behind pays for them later.
+
+| Scenario (2,000 events each) | Seed | Fees + final UTXOs vs Core: waste model | Fees + final UTXOs vs Core: fee model | UTXOs left (Core / fee / waste) |
+| ----------------------------------------- | ---: | -----: | ------: | ---------------: |
+| balanced: deposits and payments alike     |    1 | **-1.9%** |  +14.9% |    13 / 474 / 3 |
+|                                           |    2 | **-5.6%** |   +5.2% |     6 / 272 / 1 |
+|                                           |    3 | **-2.8%** |   +3.6% |     4 / 181 / 3 |
+| merchant: many small deposits             |    1 | **-5.5%** |  +38.0% | 201 / 1,127 / 1 |
+|                                           |    2 |     +3.0% |  +32.2% |    44 / 483 / 8 |
+|                                           |    3 | **-1.7%** |  +31.8% |    75 / 610 / 4 |
+| payouts: few large deposits, many payouts |    1 | **-1.7%** |   +1.5% |    42 / 198 / 1 |
+|                                           |    2 | **-1.0%** |   +1.7% |    43 / 206 / 1 |
+|                                           |    3 | **-1.8%** |   +1.6% |    38 / 186 / 1 |
+
+- **The waste model beats Bitcoin Core's wallet in 8 runs of 9**, by 1% to 5.6%, and
+  ends every run with 1 to 8 UTXOs where Core keeps up to 201.
+- **The fee model loses all 9.** It minimises each payment's fee on its own, but
+  never consolidates and leaves hundreds of small coins behind. Use it for one-off
+  payments, not to run a wallet.
+- **Where Core still wins.** Merchant seed 2, by 3%. And the comparison values the
+  leftover coins at the same 10 sat/vB the waste model plans for: if they are spent at
+  4 sat/vB or less, Core wins the merchant scenario on all three seeds, while balanced
+  and payouts favour the waste model at any rate from 0 to 60 sat/vB.
+- **Every one of the waste model's 9,856 selections was proven optimal** (the fee
+  model: 9,848), with a 10 s limit per payment.
+
+Reproduce it with `poetry run python -m simulation.report --seed 1` (a few minutes per
+seed).
+
+## Performance
+
+| What                                         | Result                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| One payment in the simulator above           | 0.04 to 0.2 s on average, depending on the run; 19,704 of 19,712 selections proven optimal           |
+| 100,000 UTXOs, 5 s limit                     | A 9-input selection in about 7 s (building the model takes the rest); not proven in time, though no cheaper one exists |
+| Wallets worth hundreds of bitcoin            | Exact to the sat: checked against brute force on inputs of 1 to 500 BTC                               |
+
+Measured on a laptop with CBC 2.10, the version PuLP ships.
+
+## Recipes
+
+### Pay several recipients at once
+
+```python
+from bitcoin_utxo_lp import (
+    UTXO,
+    BatchCoinSelectionModel,
+    BatchSelectionParams,
+    Payment,
+    SimpleMILPSolver,
+)
+
+hot_wallet = [
+    UTXO(txid="a" * 64, vout=0, value_sats=1_150_000, input_vbytes=57.5),  # P2TR
+    UTXO(txid="b" * 64, vout=1, value_sats=640_000, input_vbytes=67.75),  # P2WPKH
+    UTXO(txid="c" * 64, vout=0, value_sats=310_000, input_vbytes=67.75),
+]
+params = BatchSelectionParams(
+    payments=[
+        Payment(amount_sats=150_000, output_vbytes=31.0),  # P2WPKH address
+        Payment(amount_sats=420_000, output_vbytes=43.0),  # P2TR address
+        Payment(amount_sats=75_000, output_vbytes=31.0),
+    ],
+    fee_rate_sat_per_vb=12.3,
+    min_change_sats=546,
+    base_overhead_vbytes=10.5,
+    change_output_vbytes=31.0,
+)
+result = SimpleMILPSolver(time_limit_seconds=5).solve(
+    BatchCoinSelectionModel(hot_wallet, params)
+)
+print([u.value_sats for u in result.selected], result.fee_sats, result.change_sats)
 ```
 
-Or for development:
-
-```bash
-git clone https://github.com/AntonioVentilii/bitcoin-utxo-lp.git
-cd bitcoin-utxo-lp
-poetry install
+```
+[1150000] 2510 502490
 ```
 
-## 🚀 Quick Example
+The full script is [examples/batch_payments.py](examples/batch_payments.py).
+
+### Consolidate while fees are low
+
+The same wallet and the same 200,000-sat payment, solved by both models:
 
 ```python
 from bitcoin_utxo_lp import (
@@ -63,43 +196,64 @@ from bitcoin_utxo_lp import (
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
     TxSizing,
+    WasteCoinSelectionModel,
+    WasteMILPSolver,
 )
 
-utxos = [
-    UTXO(
-        txid="a" * 64,
-        vout=0,
-        value_sats=1_000,
-        input_vbytes=68.0,
-    ),
+wallet = [
+    UTXO(txid=c * 64, vout=0, value_sats=v, input_vbytes=68.0)
+    for c, v in zip("abcde", [500_000, 120_000, 81_500, 40_000, 12_000])
 ]
-
-params = SelectionParams(
-    target_sats=300,
-    fee_rate_sat_per_vb=1.0,
-    min_change_sats=1,
-    sizing=TxSizing(
-        base_overhead_vbytes=10.0,
-        recipient_output_vbytes=31.0,
-        change_output_vbytes=31.0,
-    ),
+sizing = TxSizing(
+    base_overhead_vbytes=10.5,
+    recipient_output_vbytes=31.0,
+    change_output_vbytes=31.0,
 )
 
-model = SimpleCoinSelectionModel(utxos, params)
-solver = SimpleMILPSolver()
-
-solution = solver.solve(model)
-
-print(solution.selected)
-print(solution.fee_sats)
-print(solution.change_sats)
+for rate in (2.0, 25.0):
+    params = SelectionParams(
+        target_sats=200_000,
+        fee_rate_sat_per_vb=rate,
+        min_change_sats=546,
+        sizing=sizing,
+    )
+    fee_result = SimpleMILPSolver().solve(SimpleCoinSelectionModel(wallet, params))
+    waste_result = WasteMILPSolver().solve(
+        WasteCoinSelectionModel(wallet, params, change_spend_vbytes=68.0)
+    )
+    for name, r in (("fee", fee_result), ("waste", waste_result)):
+        print(rate, name, [u.value_sats for u in r.selected], r.fee_sats)
 ```
 
-## 🧠 Core Concepts
+| Fee rate  | Model | Inputs spent (sats)                         | Fee now |
+| --------- | ----- | ------------------------------------------- | ------: |
+| 2 sat/vB  | fee   | 500,000                                     |     282 |
+| 2 sat/vB  | waste | 500,000, 120,000, 81,500, 40,000, 12,000    |     826 |
+| 25 sat/vB | fee   | 500,000                                     |   3,525 |
+| 25 sat/vB | waste | 500,000                                     |   3,525 |
+
+At 2 sat/vB the waste model pays 544 sats more to sweep in four more coins, coins that
+would cost 2,720 sats to spend at 10 sat/vB later. At 25 sat/vB it spends one input,
+like the fee model.
+
+### Large wallets and time limits
+
+```python
+result = SimpleMILPSolver(time_limit_seconds=5).solve(model)
+if not result.is_optimal:
+    ...  # valid and funded, but the solver ran out of time before proving it best
+```
+
+With a time limit the solver returns the best selection it found. A quick first pass
+finds a valid selection fast even on 100,000 UTXOs, and a greedy one is the fallback
+when even that pass runs out of time. See
+[examples/large_number_of_utxos.py](examples/large_number_of_utxos.py).
+
+## Core Concepts
 
 ### UTXO
 
-A spendable output with an associated **fee footprint**:
+A spendable output with its **fee footprint**, the vbytes it adds as an input:
 
 ```python
 UTXO(
@@ -162,11 +316,11 @@ tx_vbytes = ceil(base_overhead + Σ output_vbytes + change_output + Σ input_vby
 fee_sats  = ceil(tx_vbytes × fee_rate_sat_per_vb)
 ```
 
-## 🧮 Optimisation Models
+## Optimisation Models
 
 ### SimpleCoinSelectionModel
 
-Encodes the selection problem as a mixed-integer program:
+Minimises the fee of one payment. Encodes the selection as a mixed-integer program:
 
 * Binary variable per UTXO (`x_i ∈ {0,1}`)
 * Integer variables for the transaction vbytes and the fee, so the model optimises
@@ -246,14 +400,14 @@ Each input's fees are rounded up on their own, as Bitcoin Core does. The default
 `SimpleCoinSelectionModel` minimises the fee of one payment and always creates change,
 so it never consolidates: over a long run of payments it leaves the wallet more UTXOs
 to spend later. Use this model when the wallet's whole life matters, not one payment.
-`simulation/` compares both with Bitcoin Core's wallet over three years of fee rates.
 
 ### Solvers
 
 #### SimpleMILPSolver
 
-* Solves either model with CBC, seeded by a quick first pass (`build_seed`) that finds a
-  valid selection fast even on very large UTXO sets
+* Solves `SimpleCoinSelectionModel` or `BatchCoinSelectionModel` with CBC, seeded by a
+  quick first pass (`build_seed`) that finds a valid selection fast even on very large
+  UTXO sets
 * Raises `RuntimeError` when no selection can fund the target
 * With `time_limit_seconds`, returns the best selection found when time runs out;
   `is_optimal` tells whether the solver proved it optimal. The limit is shared by both passes;
@@ -271,7 +425,7 @@ to spend later. Use this model when the wallet's whole life matters, not one pay
   go to the transaction without change. `is_optimal` needs both proven: optimal, or
   without any selection
 
-## 📤 Solution Object
+## Solution Object
 
 The solver returns a structured result:
 
@@ -285,53 +439,34 @@ solution.tx_vbytes
 solution.is_optimal         # False if a time limit stopped the search early
 ```
 
-This makes it easy to:
+## Guarantees and tests
 
-* inspect decisions
-* debug constraints
-* export metrics
+- **Optimality is checked against brute force.** `tests/test_optimality_exhaustive.py`
+  tries every subset of small wallets, at whole and fractional fee rates, and of
+  wallets with inputs of 1 to 500 BTC, and checks that each model finds the best one
+  there is: the least fee for the fee and batch models, the least waste for the waste
+  model. It also keeps the cases where CBC once returned a wrong answer.
+- **Invariants on random inputs.** Property-based tests (Hypothesis) and a saved set of
+  generated cases (`tests/fixtures/cases_v1.json`) check that every selection balances
+  to the sat (inputs = payment + fee + change), keeps the change at least
+  `min_change_sats`, and reports the fee its rounded vbytes call for.
+- **Strictly typed.** `mypy --strict` over the whole repository. PuLP ships without
+  type stubs, so only `pulp` is exempt.
+- **No transactions.** The library does not build, sign or broadcast anything: it only
+  answers which UTXOs to spend.
 
-## 🧪 Testing Philosophy
+## Development
 
-The project is designed for **test-first optimisation**.
+```bash
+git clone https://github.com/AntonioVentilii/bitcoin-utxo-lp.git
+cd bitcoin-utxo-lp
+poetry install
+poetry run pytest
+```
 
-Recommended test categories:
+`make format`, `make lint` and `make typecheck` run the same gates as CI. More examples
+are in [examples/](examples/README.md).
 
-### Deterministic Scenarios
+## License
 
-* single UTXO exact match
-* exact target + fee
-* forced change creation
-* dust rejection
-
-### Edge Cases
-
-* insufficient funds
-* fee > UTXO value
-* zero-change solutions
-* large fee rates
-
-### Property-Based Tests
-
-* monotonicity w.r.t fee rate
-* solution validity invariants
-* no negative change
-* no overspending
-
-## ⚙️ Type Checking
-
-This project is **fully typed** and designed to work with `mypy`.
-
-PuLP ships without type stubs, so `pyproject.toml` sets `ignore_missing_imports` for
-`pulp` only. Strict typing applies everywhere else.
-
-## 🔐 Safety & Correctness
-
-This library **does not construct transactions** and **does not sign anything**.
-
-It only solves the **selection problem**.
-Transaction construction, signing, and broadcast must be handled separately.
-
-## 📜 License
-
-TBD
+Not chosen yet.
