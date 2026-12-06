@@ -3,6 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/bitcoin-utxo-lp)](https://pypi.org/project/bitcoin-utxo-lp/)
 [![Python](https://img.shields.io/pypi/pyversions/bitcoin-utxo-lp)](https://pypi.org/project/bitcoin-utxo-lp/)
 [![CI](https://github.com/AntonioVentilii/bitcoin-utxo-lp/actions/workflows/ci.yml/badge.svg)](https://github.com/AntonioVentilii/bitcoin-utxo-lp/actions/workflows/ci.yml)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)][colab]
 
 **Provably optimal Bitcoin coin selection.** Give it your UTXOs and a payment: it
 returns the inputs that cost the least, and tells you whether it has *proved* that
@@ -11,6 +12,11 @@ no other subset of your UTXOs does better.
 ```bash
 pip install bitcoin-utxo-lp
 ```
+
+Or [try it in your browser][colab], with nothing to install: a notebook on Google Colab
+with your own coins, the two models side by side and a batch payment.
+
+[colab]: https://colab.research.google.com/github/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/try_it.ipynb
 
 ```python
 from bitcoin_utxo_lp import UTXO, SelectionParams, TxSizing
