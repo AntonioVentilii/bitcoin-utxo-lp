@@ -97,7 +97,7 @@ money, and where a proof of optimality is worth having.
 
 ## Results against Bitcoin Core
 
-The [simulator](simulation/README.md) replays a wallet over three years of real fee
+The [simulator](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/simulation/README.md) replays a wallet over three years of real fee
 rates (December 2023 to December 2026, from mempool.space). At every payment it asks
 each algorithm which UTXOs to spend: Bitcoin Core v29's wallet (all of its algorithms,
 then the least waste, as Core does), and this library's two models. Every transaction
@@ -183,7 +183,7 @@ print([u.value_sats for u in result.selected], result.fee_sats, result.change_sa
 [1150000] 2510 502490
 ```
 
-The full script is [examples/batch_payments.py](examples/batch_payments.py).
+The full script is [examples/batch_payments.py](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/batch_payments.py).
 
 ### Consolidate while fees are low
 
@@ -247,7 +247,7 @@ if not result.is_optimal:
 With a time limit the solver returns the best selection it found. A quick first pass
 finds a valid selection fast even on 100,000 UTXOs, and a greedy one is the fallback
 when even that pass runs out of time. See
-[examples/large_number_of_utxos.py](examples/large_number_of_utxos.py).
+[examples/large_number_of_utxos.py](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/large_number_of_utxos.py).
 
 ## Core Concepts
 
@@ -465,8 +465,8 @@ poetry run pytest
 ```
 
 `make format`, `make lint` and `make typecheck` run the same gates as CI. More examples
-are in [examples/](examples/README.md).
+are in [examples/](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/README.md).
 
 ## License
 
-Not chosen yet.
+[MIT](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/LICENSE).

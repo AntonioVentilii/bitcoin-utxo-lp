@@ -5,15 +5,38 @@ build-backend = "poetry.core.masonry.api"
 [project]
 name = "bitcoin-utxo-lp"
 version = "0.2.0"
-description = "Bitcoin UTXO coin-selection engine based on MILP optimisation, with precise fee modelling and deterministic, testable results."
+description = "Provably optimal Bitcoin coin selection: a MILP that picks the UTXOs with the least fee or Bitcoin Core's least waste, exact to the sat."
 authors = [
   {name = "Antonio Ventilii"}
 ]
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
+keywords = ["bitcoin", "coin selection", "utxo", "milp", "linear programming", "wallet", "fees"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Typing :: Typed"
+]
 dependencies = [
   "pulp (>=3.3.0,<4.0.0)"
 ]
+
+[project.urls]
+Homepage = "https://github.com/AntonioVentilii/bitcoin-utxo-lp"
+Repository = "https://github.com/AntonioVentilii/bitcoin-utxo-lp"
+Issues = "https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues"
+Changelog = "https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/CHANGELOG.md"
 
 [tool.black]
 line-length = 88
