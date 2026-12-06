@@ -1,7 +1,7 @@
 # Pull requests and CI
 
 One purpose per pull request, each branched from `main` and mergeable in any order:
-[rules 2 and 3](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md)
+[rules 2 and 3](./code-standard.md)
 of the code standard.
 
 - **Branch**: `av/<short-purpose>`.

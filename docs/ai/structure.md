@@ -38,5 +38,5 @@ Where new code goes:
   report): `simulation/`, run as `python -m simulation.<module>`. Its tests are
   `tests/test_simulation_*.py`.
 - A new top-level folder (a benchmark): ask the owner first
-  ([rule 7](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md)).
+  ([rule 7](./code-standard.md)).
   The owner approved `simulation/`.
