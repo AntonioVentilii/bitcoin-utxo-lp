@@ -18,6 +18,7 @@ simulation/       coin selection simulator, outside the published package
   simulator.py      the wallet: runs a scenario with one algorithm, builds each transaction
   report.py         every algorithm on every scenario, as markdown tables
   data/             saved inputs: feerates_3y.csv, never edited by hand
+  COPYING-bitcoin-core  Bitcoin Core's MIT licence, kept for the port in coinselection.py
 ```
 
 Dependencies point one way: `solver.py` imports `waste_model.py`, which imports

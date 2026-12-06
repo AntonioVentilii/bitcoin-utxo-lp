@@ -1,2 +1,8 @@
 bitcoin-utxo-lp
 Copyright 2026 Antonio Ventilii
+
+simulation/coinselection.py is a port of Bitcoin Core v29.0's coin selection
+(src/wallet/coinselection.cpp and src/wallet/spend.cpp), which is under the
+MIT licence: Copyright (c) 2009-2025 The Bitcoin Core developers,
+Copyright (c) 2009-2025 Bitcoin Developers. Its full licence text is in
+simulation/COPYING-bitcoin-core.

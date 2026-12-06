@@ -3,9 +3,11 @@ Bitcoin Core's coin selection algorithms, ported to Python for the simulator.
 
 Followed: Bitcoin Core v29.0, src/wallet/coinselection.cpp and the parts of
 src/wallet/spend.cpp that set the parameters and choose between results
-(https://github.com/bitcoin/bitcoin/tree/v29.0/src/wallet, MIT licence). Each
-function names the C++ function it follows and keeps its control flow, so the
-two can be read side by side.
+(https://github.com/bitcoin/bitcoin/tree/v29.0/src/wallet). Bitcoin Core is
+Copyright (c) 2009-2025 The Bitcoin Core developers and Copyright (c) 2009-2025
+Bitcoin Developers, under the MIT licence in simulation/COPYING-bitcoin-core,
+which this port keeps. Each function names the C++ function it follows and
+keeps its control flow, so the two can be read side by side.
 
 Units are Core's: amounts in sats, sizes in vbytes, weights in weight units and
 fee rates in sat/kvB, as in CFeeRate.
