@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.1](https://github.com/AntonioVentilii/bitcoin-utxo-lp/compare/v0.2.0...v0.2.1) (2026-12-06)
+
+
+### Documentation
+
+* add a Colab notebook to try the library in the browser ([#42](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/42)) ([16ef8aa](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/16ef8aacc36e7dd63479d4687373d79b1fedb294))
+
+
+### Build System
+
+* license under the Business Source License 1.1 and complete the PyPI metadata ([#41](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/41)) ([552ffd5](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/552ffd5392e6a91200865980f3616a2e3cad2906))
+
+
+### Miscellaneous Chores
+
+* add a Sponsor button ([#44](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/44)) ([0e6f1a3](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/0e6f1a3e4a44e14eec150d60a20afad0952d2ff4))
+
 ## [0.2.0](https://github.com/AntonioVentilii/bitcoin-utxo-lp/compare/v0.1.0...v0.2.0) (2026-12-06)
 
 

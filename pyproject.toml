@@ -4,7 +4,7 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "bitcoin-utxo-lp"
-version = "0.2.0"
+version = "0.2.1"
 description = "Provably optimal Bitcoin coin selection: a MILP that picks the UTXOs with the least fee or Bitcoin Core's least waste, exact to the sat."
 authors = [
   {name = "Antonio Ventilii"}
