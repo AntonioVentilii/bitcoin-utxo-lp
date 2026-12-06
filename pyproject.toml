@@ -9,8 +9,8 @@ description = "Provably optimal Bitcoin coin selection: a MILP that picks the UT
 authors = [
   {name = "Antonio Ventilii"}
 ]
-license = "MIT"
-license-files = ["LICENSE"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 readme = "README.md"
 requires-python = ">=3.11"
 keywords = ["bitcoin", "coin selection", "utxo", "milp", "linear programming", "wallet", "fees"]

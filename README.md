@@ -469,4 +469,4 @@ are in [examples/](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/
 
 ## License
 
-[MIT](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/LICENSE).
+[Apache 2.0](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/LICENSE).
