@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/AntonioVentilii/bitcoin-utxo-lp/compare/v0.2.1...v0.2.2) (2026-12-06)
+
+
+### Documentation
+
+* **ai:** keep the code standard in this repository ([#45](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/45)) ([63b4f75](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/63b4f756f6f864444d3f1e94e8aec3544bfe46ac))
+
 ## [0.2.1](https://github.com/AntonioVentilii/bitcoin-utxo-lp/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
