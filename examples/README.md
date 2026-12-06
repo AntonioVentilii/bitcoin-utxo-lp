@@ -23,3 +23,11 @@ Run with:
 ```bash
 python examples/batch_payments.py
 ```
+
+## try_it.ipynb
+
+A notebook for Google Colab: installs the library from PyPI, then lets you edit a wallet
+and a payment, compares the fee and waste models at a low and a high fee rate, and pays
+three recipients in one transaction.
+
+Open it with the "Open in Colab" badge in the README, or locally with Jupyter.
