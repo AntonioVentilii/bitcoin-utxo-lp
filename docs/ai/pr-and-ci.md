@@ -5,8 +5,10 @@ One purpose per pull request, each branched from `main` and mergeable in any ord
 of the code standard.
 
 - **Branch**: `av/<short-purpose>`.
-- **Title**: one imperative sentence naming the purpose, for example "Fix infeasible
-  selections at fractional fee rates". No conventional-commit prefix.
+- **Title**: a conventional commit naming the purpose in one imperative sentence, for
+  example "fix: solve fractional fee rates exactly". It becomes the squashed commit and
+  the changelog entry ([release workflow](./workflows/release.md)); the "Conventional PR
+  title" check enforces it.
 - **Body**: Why, What, Tests. Say what you measured when behaviour or speed changes.
 - **Merge**: squash only, by the owner; nothing merges by itself.
 
@@ -25,5 +27,5 @@ poetry run mypy .
 poetry run pytest
 ```
 
-`make format` and `make lint` apply the fixes. The ruleset on `main` also requires the
-CodeQL analyses, GitGuardian, one approving review and resolved threads.
+`make format` and `make lint` apply the fixes. The ruleset on `main` also requires
+GitGuardian, no CodeQL alert of high severity or above, and resolved threads.
