@@ -7,8 +7,7 @@ in [README.md](README.md).
 
 ## The code standard
 
-Every change follows the [code standard](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md). It is not
-restated here. The pages in [docs/ai/](docs/ai/README.md) add only what is specific to
+Every change follows the [code standard](./docs/ai/code-standard.md). The pages in [docs/ai/](docs/ai/README.md) add only what is specific to
 this repository.
 
 When two sources disagree, the truth hierarchy in the code standard decides.

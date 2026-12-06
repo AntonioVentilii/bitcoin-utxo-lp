@@ -24,7 +24,7 @@ release, publishes to PyPI, or deploys the canister.
 ## Meta-update map
 
 A change that adds or changes one of these updates the matching page in the same pull
-request ([rule 13](https://github.com/AntonioVentilii/officina/blob/main/standards/code.md)):
+request ([rule 13](./code-standard.md)):
 
 | You changed                                         | Update                                                              |
 | --------------------------------------------------- | ------------------------------------------------------------------- |
