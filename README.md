@@ -95,8 +95,8 @@ pays less.
 | A wallet with its own coin selection            | either model               | A reference: run it on the same UTXOs and see how far your heuristic is from the proven optimum                |
 | Research on coin selection                      | `simulation/`              | Bitcoin Core's algorithms ported to Python, three years of real fee rates, and a reproducible report           |
 
-Free to try and for research; a business running it in production needs a commercial
-licence ([License](#license)).
+Free to try and evaluate, and for academic or non-profit research; a business running it
+in production needs a commercial licence ([License](#license)).
 
 **When not to use it.** For a personal wallet with a few dozen UTXOs, Bitcoin Core's
 selection is already within a few percent of this one and runs much faster. A MILP
@@ -480,8 +480,9 @@ are in [examples/](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/
 
 [Business Source License 1.1](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/LICENSE), not an open-source licence:
 
-- **Free:** trying it, testing, research, education, and personal non-commercial use,
-  in production too.
+- **Free:** any non-production use (trying it, testing, evaluating, studying it), and
+  production use for personal, non-commercial purposes and academic or non-profit
+  research.
 - **Commercial licence needed:** production use by or for a business (an exchange, a
   custodian, a wallet, a payment processor). Ask through
   [github.com/AntonioVentilii](https://github.com/AntonioVentilii).
