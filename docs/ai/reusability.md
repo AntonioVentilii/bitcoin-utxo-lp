@@ -15,11 +15,11 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `round_fee_and_vbytes` (private to the package) | `model.py:12`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
 | `SimpleCoinSelectionModel`                    | `model.py:23`             | The single-payment model with a change output                        |
 | `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:34`             | Overhead plus both outputs, in vbytes                                |
-| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:261`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
-| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:69`, `model.py:180` | The exact MILP and the fast seed problem                        |
-| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:211`, `waste_model.py:215` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
-| `BatchCoinSelectionModel`                     | `model.py:271`            | Several payments and one change output in one transaction            |
-| `BatchCoinSelectionModel.as_single_payment`   | `model.py:284`            | The single-payment model for the summed amounts and output sizes     |
+| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:260`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
+| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:69`, `model.py:179` | The exact MILP and the fast seed problem                        |
+| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:210`, `waste_model.py:218` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
+| `BatchCoinSelectionModel`                     | `model.py:270`            | Several payments and one change output in one transaction            |
+| `BatchCoinSelectionModel.as_single_payment`   | `model.py:283`            | The single-payment model for the summed amounts and output sizes     |
 | `WasteCoinSelectionModel`                     | `waste_model.py:20`       | Minimises Bitcoin Core's waste metric, with or without a change output |
 | `WasteCoinSelectionModel.evaluate`            | `waste_model.py:106`      | The least-waste transaction a selection funds, or None               |
 | `WasteCoinSelectionModel.build_changeless` / `build_with_change` | `waste_model.py:169`, `waste_model.py:149` | The exact problems without and with a change output; their objective is the waste |

@@ -581,7 +581,7 @@ def knapsack_solver(
     ):
         return result([lowest_larger])
 
-    chosen = [g for g, included in zip(applicable_groups, best) if included]
+    chosen = [g for g, take in zip(applicable_groups, best, strict=True) if take]
     if sum(g.weight for g in chosen) > max_selection_weight:
         return None if lowest_larger is None else result([lowest_larger])
     return result(chosen)
