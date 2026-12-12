@@ -40,6 +40,7 @@ canisters/backend/     experimental Internet Computer canister (Kybra); see gove
 simulation/            coin selection simulator against Bitcoin Core's algorithms; not published
 .github/workflows/     ci.yml and pr-title.yml on every pull request, release-please.yml on main, publish.yml on v* tags
 .github/scripts/       the quality gate's checks: the ruff baseline and file length
+.github/actions/       needs_success, which checks-pass uses to fail unless every CI job succeeded
 ```
 
 ## Specific to this repository
