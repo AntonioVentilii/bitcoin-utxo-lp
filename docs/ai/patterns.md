@@ -6,23 +6,23 @@
 - **Models build, solvers run.** A model returns the PuLP problem and its variables
   (`model.py:69` `build`, `model.py:179` `build_seed`) and never calls CBC. The solver
   calls CBC, reads the variables and builds the result (`solver.py:42`). Both solvers run
-  the same path: `_seed_selection` (`solver.py:183`), `_warm_start` (`solver.py:153`),
-  then `_solve_exact` (`solver.py:205`), or `_solve_optional` (`solver.py:225`) for a
+  the same path: `_seed_selection` (`solver.py:180`), `_warm_start` (`solver.py:150`),
+  then `_solve_exact` (`solver.py:202`), or `_solve_optional` (`solver.py:222`) for a
   problem that may have no selection; a new solver reuses them rather than copies.
 - **One place for fee rounding.** `round_fee_and_vbytes` (`model.py:12`) is the only
   code that rounds vbytes and fees; `evaluate_fee_and_vbytes` (`model.py:260`) and every
   fee of the waste model go through it. The MILP mirrors it with integer variables, and
   the solver recomputes the reported figures with it after solving.
-- **Status from `sol_status`.** `solver.py:252` checks `prob.sol_status` against
+- **Status from `sol_status`.** `solver.py:249` checks `prob.sol_status` against
   `_FOUND` (`solver.py:13`); `LpStatus` cannot tell a proven optimum from a time-limited
   one.
 - **Shared deadline.** `time_limit_seconds` covers every CBC run of one `solve`; each run
-  gets the time left and is skipped once it is spent (`solver.py:239`).
+  gets the time left and is skipped once it is spent (`solver.py:236`).
 - **Warm start.** A fast seed problem (`build_seed`) finds a valid selection first, and
   the selection and its rounded fee and vbytes seed the exact model (`solver.py:55`);
   CBC completes the balance's carry and change digits. When CBC finds no seed in the time
   left (on a very large set its presolve alone can take seconds), the model's
-  `greedy_seed` stands in, with the same constraint and no CBC (`solver.py:183`): a
+  `greedy_seed` stands in, with the same constraint and no CBC (`solver.py:180`): a
   time limit never ends a solve with no selection when one meets the seed's margin.
   Without the warm start the fee model hits its time limit far more often in
   `simulation/`, so it stays.
@@ -38,7 +38,7 @@
 - **One problem per shape of transaction, the result comes from the selection.** The
   waste model builds a problem without a change output (`build_changeless`,
   `waste_model.py:169`) and one with it (`build_with_change`), and the solver keeps the
-  lesser waste (`solver.py:112`). No binary with big-M bounds chooses the shape: those
+  lesser waste (`solver.py:109`). No binary with big-M bounds chooses the shape: those
   bounds grow with the wallet's value, and CBC then proved worse selections optimal.
   The waste and the changeless window use per-input fees rounded as Bitcoin Core rounds
   them, so they are linear with whole-sat coefficients and need no margin; the rounded
@@ -64,14 +64,12 @@
   as slow and still wrong on some wallets. The large-value tests in
   `tests/test_optimality_exhaustive.py`, one per solver, prove it.
 - **Errors.** Invalid parameters raise `ValueError` while building (`model.py:45`). No
-  selection at all raises `RuntimeError` from the solver (`solver.py:219`,
-  `solver.py:139`). Nothing is
+  selection at all raises `RuntimeError` from the solver (`solver.py:216`,
+  `solver.py:136`). Nothing is
   swallowed.
 
 ## Anti-patterns in the code today
 
-- `total_input_vbytes` (`types.py:103`) is not used or exported: dead code. Do not call it;
-  sum vbytes through the model.
 - The canister (`canisters/backend/main.py`) still holds template leftovers
   (`set_message`, `get_entries`, the stable storage). Do not copy them.
 - Tests and examples repeat the same `TxSizing(10.0, 31.0, 31.0)`; see
