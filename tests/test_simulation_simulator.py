@@ -17,14 +17,9 @@ from simulation.scenarios import (
     StepKind,
     generate_scenario,
 )
-from simulation.simulator import (
-    Choice,
-    WasteMILPSelector,
-    build_transaction,
-    selectors,
-    simulate,
-    transaction_for,
-)
+from simulation.selectors import Choice, WasteMILPSelector, selectors
+from simulation.simulator import simulate
+from simulation.transactions import build_transaction, transaction_for
 
 _MIN_VIABLE_CHANGE = 294  # Core's at its 3 sat/vB discard rate
 

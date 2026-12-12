@@ -15,7 +15,9 @@ simulation/       coin selection simulator, outside the published package
   coinselection.py  Bitcoin Core v29.0's algorithms ported, plus largest-first
   feerates.py       fetches (once) and loads the historical fee rates
   scenarios.py      seeded synthetic deposits and payments over the fee history
-  simulator.py      the wallet: runs a scenario with one algorithm, builds each transaction
+  selectors.py      every algorithm a report compares, behind one Selector interface
+  transactions.py   builds a payment's transaction from its inputs, the same for every algorithm
+  simulator.py      the wallet: runs a scenario with one algorithm and totals the result
   report.py         every algorithm on every scenario, as markdown tables
   data/             saved inputs: feerates_3y.csv, never edited by hand
   COPYING-bitcoin-core  Bitcoin Core's MIT licence, kept for the port in coinselection.py
