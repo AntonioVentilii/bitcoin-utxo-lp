@@ -3,7 +3,7 @@
 The most common change in the history (`model`, `solver`, the fixes of #14 and #15).
 
 1. Change the formulation in `src/bitcoin_utxo_lp/model.py`. Keep fee rounding in
-   `evaluate_fee_and_vbytes`; if the MILP needs the rounded figures, model them as
+   `round_fee_and_vbytes`; if the MILP needs the rounded figures, model them as
    integer variables as `build` does.
 2. Change how CBC is run in `src/bitcoin_utxo_lp/solver.py`. Read `sol_status`, respect
    the shared deadline, keep `is_optimal` honest.
