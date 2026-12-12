@@ -19,9 +19,9 @@ class TxSizing:
     """
     Transaction sizing constants for a specific transaction template.
 
-    b: base overhead vbytes (version/locktime/counts etc.)
-    recipient_output_vbytes: vbytes for the recipient output(s) *total*
-    change_output_vbytes: vbytes for the change output
+    base_overhead_vbytes: version, locktime, input and output counts
+    recipient_output_vbytes: the recipient output(s), in total
+    change_output_vbytes: the change output
     """
 
     base_overhead_vbytes: float
