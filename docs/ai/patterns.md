@@ -2,7 +2,7 @@
 
 - **Frozen, slotted dataclasses** for every type and for the model and solver
   (`src/bitcoin_utxo_lp/types.py:7`, `src/bitcoin_utxo_lp/model.py:22`,
-  `src/bitcoin_utxo_lp/solver.py:16`). No mutable state; a solver is configured once.
+  `src/bitcoin_utxo_lp/solver.py:22`). No mutable state; a solver is configured once.
 - **Models build, solvers run.** A model returns the PuLP problem and its variables
   (`model.py:69` `build`, `model.py:180` `build_seed`) and never calls CBC. The solver
   calls CBC, reads the variables and builds the result (`solver.py:42`). Both solvers run
@@ -70,7 +70,7 @@
 
 ## Anti-patterns in the code today
 
-- `total_input_vbytes` (`types.py:81`) is not used or exported: dead code. Do not call it;
+- `total_input_vbytes` (`types.py:103`) is not used or exported: dead code. Do not call it;
   sum vbytes through the model.
 - The canister (`canisters/backend/main.py`) still holds template leftovers
   (`set_message`, `get_entries`, the stable storage). Do not copy them.
