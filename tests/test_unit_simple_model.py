@@ -136,7 +136,7 @@ def test_seed_selection_is_valid_after_rounding(fee_rate: float) -> None:
 
     prob, x_vars = model.build_seed()
     prob.solve(pulp.PULP_CBC_CMD(msg=False))
-    selected = [u for u, x in zip(utxos, x_vars) if (x.value() or 0) > 0.5]
+    selected = [u for u, x in zip(utxos, x_vars, strict=True) if (x.value() or 0) > 0.5]
     fee_sats, _ = model.evaluate_fee_and_vbytes(selected)
 
     assert selected
