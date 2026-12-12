@@ -23,6 +23,7 @@ Python 3.11 or later and Poetry.
 | `make lint`                             | ruff check with fixes                         |
 | `make typecheck`                        | mypy, strict, over the whole repository       |
 | `make test`                             | bare `pytest`: run it inside the Poetry environment, or use `poetry run pytest` |
+| `make gate`                             | The quality gate: ruff's limits and baseline, duplicates (jscpd, needs Node), file length |
 | `poetry run python tests/utils/gen_cases.py` | Regenerate `tests/fixtures/cases_v1.json` |
 | `poetry run python -m simulation.feerates` | Fetch the fee rate history again into `simulation/data/` |
 | `poetry run python -m simulation.report` | Run the coin selection simulation and print the markdown report (a few minutes) |
@@ -38,6 +39,7 @@ examples/              runnable scripts, one scenario each
 canisters/backend/     experimental Internet Computer canister (Kybra); see governance
 simulation/            coin selection simulator against Bitcoin Core's algorithms; not published
 .github/workflows/     ci.yml and pr-title.yml on every pull request, release-please.yml on main, publish.yml on v* tags
+.github/scripts/       the quality gate's checks: the ruff baseline and file length
 ```
 
 ## Specific to this repository
