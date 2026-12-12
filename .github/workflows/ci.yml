@@ -48,3 +48,6 @@ jobs:
 
       - name: Test
         run: poetry run pytest
+
+      - name: Quality gate
+        run: make gate
