@@ -9,6 +9,7 @@ FEERATES_CSV. Runs read only that file, so they are reproducible and offline.
 from __future__ import annotations
 
 import csv
+import dataclasses
 import json
 import urllib.request
 from dataclasses import dataclass
@@ -17,7 +18,6 @@ from typing import Any
 
 MEMPOOL_FEE_RATES_URL = "https://mempool.space/api/v1/mining/blocks/fee-rates/3y"
 FEERATES_CSV = Path(__file__).parent / "data" / "feerates_3y.csv"
-_FIELDS = ("timestamp", "avg_height", "p10", "p50", "p90")
 # mempool.space asks automated clients to name themselves.
 _USER_AGENT = "bitcoin-utxo-lp-simulation"
 
@@ -31,6 +31,9 @@ class FeeRatePoint:
     p10: int
     p50: int
     p90: int
+
+
+_FIELDS = tuple(field.name for field in dataclasses.fields(FeeRatePoint))
 
 
 def parse_mempool_fee_rates(payload: list[dict[str, Any]]) -> list[FeeRatePoint]:
@@ -53,20 +56,13 @@ def write_feerates(points: list[FeeRatePoint], path: Path) -> None:
     with path.open("w", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(_FIELDS)
-        for p in points:
-            writer.writerow([p.timestamp, p.avg_height, p.p10, p.p50, p.p90])
+        writer.writerows(dataclasses.astuple(p) for p in points)
 
 
 def load_feerates(path: Path = FEERATES_CSV) -> list[FeeRatePoint]:
     with path.open(newline="") as f:
         return [
-            FeeRatePoint(
-                timestamp=int(row["timestamp"]),
-                avg_height=int(row["avg_height"]),
-                p10=int(row["p10"]),
-                p50=int(row["p50"]),
-                p90=int(row["p90"]),
-            )
+            FeeRatePoint(**{name: int(row[name]) for name in _FIELDS})
             for row in csv.DictReader(f)
         ]
 
