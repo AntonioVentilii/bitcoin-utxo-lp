@@ -16,8 +16,8 @@ src/bitcoin_utxo_lp/model.py 304
 "
 
 cap_for() {
-  awk -v file="$1" -v default="$MAX_LINES" \
-    '$1 == file { cap = $2 } END { print (cap ? cap : default) }' <<< "$CAPS"
+  awk -v file="$1" -v fallback="$MAX_LINES" \
+    '$1 == file { cap = $2 } END { print (cap ? cap : fallback) }' <<< "$CAPS"
 }
 
 status=0
