@@ -16,7 +16,7 @@ of the code standard.
 
 Run before opening a pull request; CI (`.github/workflows/ci.yml`, job "Lint, typecheck
 and test") runs the same in check-only mode. The check `main` requires is `checks-pass`:
-it waits on every job of `ci.yml` and fails unless all of them succeeded
+it waits on every other job of `ci.yml` and fails unless all of them succeeded
 (`.github/actions/needs_success`). A new job in `ci.yml` joins its `needs`, or `main`
 merges without it.
 

@@ -4,7 +4,7 @@
 
 | Path                                  | Rule                                                                                                                         |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/**`, `.github/actions/**` | CI and release. Ask before changing; never drop or weaken a step of `ci.yml`, and keep every job of it in the `needs` of `checks-pass`, the check `main` requires. |
+| `.github/workflows/**`, `.github/actions/**` | CI and release. Ask before changing; never drop or weaken a step of `ci.yml`, and keep every other job of it in the `needs` of `checks-pass`, the check `main` requires. |
 | `[tool.ruff.lint]` in `pyproject.toml`, `.jscpd.json`, `.github/scripts/**`, the `gate` target of the `Makefile` | The quality gate ([pr-and-ci.md](./pr-and-ci.md#the-quality-gate)). A limit, a cap, the jscpd threshold or a baseline entry only goes down; never raise one or add an entry. |
 | `pyproject.toml` `version`, `CHANGELOG.md`, `.release-please-manifest.json` | Written only by release-please's release pull request ([workflow](./workflows/release.md)). |
 | `LICENSE`, `NOTICE`                  | The owner's: Business Source License 1.1 and its parameters. Never change them; `simulation/coinselection.py` stays MIT. |
