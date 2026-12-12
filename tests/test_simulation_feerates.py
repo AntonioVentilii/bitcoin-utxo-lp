@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import itertools
 import json
 import urllib.request
 from pathlib import Path
@@ -57,7 +58,7 @@ def test_the_saved_history_covers_three_years_in_order() -> None:
     points = load_feerates(FEERATES_CSV)
 
     assert len(points) > 1_000
-    assert all(a.timestamp < b.timestamp for a, b in zip(points, points[1:]))
+    assert all(a.timestamp < b.timestamp for a, b in itertools.pairwise(points))
     assert points[-1].timestamp - points[0].timestamp > 3 * 364 * 24 * 3600
     assert all(0 <= p.p10 <= p.p50 <= p.p90 for p in points)
 

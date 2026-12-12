@@ -58,13 +58,10 @@ class SimpleMILPSolver:
             problem[0], model.utxos, problem[1], seed, deadline
         )
 
-        # Recompute fee/vbytes in a deterministic integer way
         fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(selected)
-
-        # Sanity: compute change from balance with integer fee/vbytes
-        total_in = sum(u.value_sats for u in selected)
-        change_sats = total_in - model.params.target_sats - fee_sats
-
+        change_sats = (
+            sum(u.value_sats for u in selected) - model.params.target_sats - fee_sats
+        )
         # The model already works in rounded integers; this only guards against
         # the solver's floating-point tolerances drifting by a sat.
         if change_sats < model.params.min_change_sats:
@@ -74,9 +71,9 @@ class SimpleMILPSolver:
 
         return SelectionResult(
             selected=tuple(selected),
-            change_sats=int(change_sats),
-            fee_sats=int(fee_sats),
-            tx_vbytes=int(tx_vbytes),
+            change_sats=change_sats,
+            fee_sats=fee_sats,
+            tx_vbytes=tx_vbytes,
             is_optimal=is_optimal,
         )
 
@@ -168,7 +165,7 @@ def _warm_start(
     _, x_vars, _, fee_var, vbytes_var = problem
     fee_sats, tx_vbytes = model.evaluate_fee_and_vbytes(seed)
     seed_set = set(seed)
-    for utxo, x in zip(model.utxos, x_vars):
+    for utxo, x in zip(model.utxos, x_vars, strict=True):
         x.setInitialValue(1 if utxo in seed_set else 0)
     fee_var.setInitialValue(fee_sats)
     vbytes_var.setInitialValue(tx_vbytes)
@@ -265,4 +262,4 @@ def _remaining_seconds(deadline: float | None) -> float | None:
 def _read_selection(
     utxos: Sequence[UTXO], x_vars: Sequence[pulp.LpVariable]
 ) -> list[UTXO]:
-    return [u for u, x in zip(utxos, x_vars) if (x.value() or 0) > 0.5]
+    return [u for u, x in zip(utxos, x_vars, strict=True) if (x.value() or 0) > 0.5]
