@@ -27,30 +27,30 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:96`       | Change output fee now plus its spend at the discard rate             |
 | `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:13`, `waste_model.py:16` | Bitcoin Core's defaults for the waste model's rates |
 | `SimpleMILPSolver`                            | `solver.py:23`            | Solves the simple and batch models with CBC within an optional time limit |
-| `WasteMILPSolver`                             | `solver.py:85`            | Solves the waste model's two problems with the same time limit, seed and `is_optimal` |
-| `_seed_selection`, `_solve_exact` (private)   | `solver.py:183`, `solver.py:205` | The seed pass and the exact pass with its fallback, shared by both solvers |
-| `_solve_optional` (private)                   | `solver.py:225`           | The exact pass for a problem that may have no selection: none, and whether that is proven |
-| `_warm_start` (private)                       | `solver.py:153`           | Sets a seed and its rounded fee and vbytes as the initial values of `build()`; CBC completes the rest |
+| `WasteMILPSolver`                             | `solver.py:82`             | Solves the waste model's two problems with the same time limit, seed and `is_optimal` |
+| `_seed_selection`, `_solve_exact` (private)   | `solver.py:180`, `solver.py:202` | The seed pass and the exact pass with its fallback, shared by both solvers |
+| `_solve_optional` (private)                   | `solver.py:222`           | The exact pass for a problem that may have no selection: none, and whether that is proven |
+| `_warm_start` (private)                       | `solver.py:150`           | Sets a seed and its rounded fee and vbytes as the initial values of `build()`; CBC completes the rest |
 | `_EXACT_CBC_OPTIONS` (private)                | `solver.py:19`            | CBC's options for every exact pass (Gomory cuts off)                 |
-| `_read_selection` (private)                   | `solver.py:265`           | The UTXOs whose binary variable is set                               |
-| `_remaining_seconds` (private)                | `solver.py:259`           | Time left before a deadline                                          |
-| `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:19` | The 10 / 31 / 31 vbytes sizing the tests use              |
-| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:146` | Replays a CBC early stop with a given `sol_status`       |
+| `_read_selection` (private)                   | `solver.py:262`           | The UTXOs whose binary variable is set                               |
+| `_remaining_seconds` (private)                | `solver.py:256`           | Time left before a deadline                                          |
+| `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:20` | The 10 / 31 / 31 vbytes sizing the tests use              |
+| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:147` | Replays a CBC early stop with a given `sol_status`       |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
 
 In `simulation/` (not published; import from `simulation.<module>`):
 
 | Name                                          | Where                     | What                                                                 |
 | --------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
-| `fee_for`                                     | `coinselection.py:69`     | Core's `CFeeRate::GetFee`: fee rate in sat/kvB times vbytes, rounded up |
-| Core's constants (`CHANGE_LOWER`, `P2WPKH_INPUT_VBYTES`, ...) | `coinselection.py:32` | Values from Core v29.0, one place for the simulator          |
-| `OutputGroup`, `OutputGroup.from_utxo`        | `coinselection.py:81`     | A library `UTXO` with its fee and long-term fee                      |
-| `CoreSelection`                               | `coinselection.py:111`    | The groups an algorithm picked for a selection target                |
-| `CoinSelectionParams`                         | `coinselection.py:134`    | Core's parameters for one payment: change fee, cost of change, minimum viable change, weight limits, selection target |
-| `generate_change_target`, `get_change`, `waste` | `coinselection.py:183`  | Core's change budget, change amount and waste metric                 |
-| `positive_groups`                             | `coinselection.py:218`    | The groups worth more than their fee                                 |
-| `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:232` | The algorithms |
-| `choose_selection_result`                     | `coinselection.py:632`    | What the Core wallet does: every algorithm, least waste wins         |
+| `fee_for`                                     | `coinselection.py:71`     | Core's `CFeeRate::GetFee`: fee rate in sat/kvB times vbytes, rounded up |
+| Core's constants (`CHANGE_LOWER`, `P2WPKH_INPUT_VBYTES`, ...) | `coinselection.py:35` | Values from Core v29.0, one place for the simulator          |
+| `OutputGroup`, `OutputGroup.from_utxo`        | `coinselection.py:83`     | A library `UTXO` with its fee and long-term fee                      |
+| `CoreSelection`                               | `coinselection.py:113`    | The groups an algorithm picked for a selection target                |
+| `CoinSelectionParams`                         | `coinselection.py:136`    | Core's parameters for one payment: change fee, cost of change, minimum viable change, weight limits, selection target |
+| `generate_change_target`, `get_change`, `waste` | `coinselection.py:185`  | Core's change budget, change amount and waste metric                 |
+| `positive_groups`                             | `coinselection.py:220`    | The groups worth more than their fee                                 |
+| `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:234` | The algorithms |
+| `choose_selection_result`                     | `coinselection.py:634`    | What the Core wallet does: every algorithm, least waste wins         |
 | `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |
 | `SCENARIOS`, `generate_scenario`             | `scenarios.py:59`, `scenarios.py:92` | The scenario specs and the seeded generator               |
 | `WITH_CHANGE`, `CHANGELESS`                   | `simulator.py:52`         | The P2WPKH `TxSizing` of the simulated transactions                  |
@@ -59,4 +59,4 @@ In `simulation/` (not published; import from `simulation.<module>`):
 | `selectors`                                   | `simulator.py:252`        | Every algorithm the report compares, both MILPs included             |
 | `Choice`                                      | `simulator.py:61`         | An algorithm's inputs, whether it proved them best, its change decision if it made one |
 | `build_transaction`, `transaction_for`        | `simulator.py:312`, `simulator.py:324` | Fee and change of a payment from its inputs, the same formula for every algorithm; `transaction_for` keeps a choice's own change decision |
-| `simulate`, `SimulationResult`                | `simulator.py:405`, `simulator.py:348` | One scenario with one algorithm, and its totals         |
+| `simulate`, `SimulationResult`                | `simulator.py:405`, `simulator.py:349` | One scenario with one algorithm, and its totals         |
