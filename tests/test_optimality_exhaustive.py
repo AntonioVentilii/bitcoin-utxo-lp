@@ -33,7 +33,7 @@ def _evaluate_objective(
     utxos: list[UTXO],
     selected_mask: list[bool],
 ) -> Objective | None:
-    selected = [u for u, take in zip(utxos, selected_mask) if take]
+    selected = list(itertools.compress(utxos, selected_mask))
     if not selected:
         return None
 
@@ -70,7 +70,7 @@ def _best_by_exhaustive_search(
         obj = _evaluate_objective(params=params, utxos=utxos, selected_mask=list(bits))
         if obj is None:
             continue
-        selected = [u for u, take in zip(utxos, bits) if take]
+        selected = list(itertools.compress(utxos, bits))
 
         if best_obj is None:
             best_obj, best_sel = obj, selected
@@ -264,7 +264,7 @@ def test_exhaustive_least_waste_small_instance(
         ),
     )
     wastes = [
-        _waste_by_hand(params, [u for u, take in zip(utxos, bits) if take])
+        _waste_by_hand(params, list(itertools.compress(utxos, bits)))
         for bits in itertools.product([False, True], repeat=len(utxos))
     ]
     best = min(w for w in wastes if w is not None)
@@ -364,7 +364,7 @@ def test_exhaustive_least_waste_large_values(seed: int) -> None:
     wastes = [
         _waste_by_hand(
             params,
-            [u for u, take in zip(utxos, bits) if take],
+            list(itertools.compress(utxos, bits)),
             long_term_rate,
             discard_rate,
         )
@@ -449,7 +449,7 @@ def test_exhaustive_least_waste_cases_cbc_once_got_wrong(
         sizing=sizing,
     )
     wastes = [
-        _waste_by_hand(params, [u for u, take in zip(utxos, bits) if take])
+        _waste_by_hand(params, list(itertools.compress(utxos, bits)))
         for bits in itertools.product([False, True], repeat=len(utxos))
     ]
     assert min(w for w in wastes if w is not None) == best
