@@ -260,8 +260,8 @@ class SimpleCoinSelectionModel:
 
     def evaluate_fee_and_vbytes(self, selected: Sequence[UTXO]) -> tuple[int, int]:
         """
-        Deterministic post-solve computation using integer vbytes (ceil),
-        so your library returns consistent, wallet-like figures.
+        The rounded fee and vbytes of a selection, as (fee_sats, vbytes): the
+        figures build() models and the solver reports.
         """
         vbytes = self.fixed_vbytes() + sum((u.input_vbytes for u in selected), 0.0)
         return round_fee_and_vbytes(self.params.fee_rate_sat_per_vb, vbytes)
