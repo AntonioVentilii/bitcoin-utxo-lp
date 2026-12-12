@@ -51,7 +51,7 @@ In `simulation/` (not published; import from `simulation.<module>`):
 | `positive_groups`                             | `coinselection.py:220`    | The groups worth more than their fee                                 |
 | `select_coins_bnb`, `coin_grinder`, `select_coins_srd`, `knapsack_solver`, `largest_first` | `coinselection.py:234` | The algorithms |
 | `choose_selection_result`                     | `coinselection.py:634`    | What the Core wallet does: every algorithm, least waste wins         |
-| `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:60` | The saved fee rate history, oldest first                    |
+| `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:62` | The saved fee rate history, oldest first                    |
 | `SCENARIOS`, `generate_scenario`             | `scenarios.py:59`, `scenarios.py:92` | The scenario specs and the seeded generator               |
 | `WITH_CHANGE`, `CHANGELESS`                   | `simulator.py:52`         | The P2WPKH `TxSizing` of the simulated transactions                  |
 | `_milp_params` (private)                      | `simulator.py:180`        | The library's `SelectionParams` for a payment, with Core's minimum viable change |
