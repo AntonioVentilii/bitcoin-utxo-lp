@@ -98,7 +98,3 @@ class WasteEvaluation:
     @property
     def has_change(self) -> bool:
         return self.change_sats > 0
-
-
-def total_input_vbytes(selected: Sequence[UTXO]) -> float:
-    return sum((u.input_vbytes for u in selected), float(0))

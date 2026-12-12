@@ -70,8 +70,6 @@
 
 ## Anti-patterns in the code today
 
-- `total_input_vbytes` (`types.py:103`) is not used or exported: dead code. Do not call it;
-  sum vbytes through the model.
 - The canister (`canisters/backend/main.py`) still holds template leftovers
   (`set_message`, `get_entries`, the stable storage). Do not copy them.
 - Tests and examples repeat the same `TxSizing(10.0, 31.0, 31.0)`; see
