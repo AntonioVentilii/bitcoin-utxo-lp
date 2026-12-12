@@ -108,7 +108,6 @@ max-complexity = 10
 "tests/test_optimality_exhaustive.py" = ["B905", "PLR0913"]
 "tests/test_simulation_feerates.py" = ["B905"]
 "tests/test_unit_simple_model.py" = ["B905"]
-"tests/test_waste_model.py" = ["ERA001"]
 "tests/utils/gen_cases.py" = ["PLR0913", "PLR0915"]
 
 [tool.ruff.lint.pylint]
