@@ -59,10 +59,10 @@ class SimpleCoinSelectionModel:
             for i in range(len(self.utxos))
         ]
         input_vb_expr = pulp.lpSum(
-            [u.input_vbytes * x_i for u, x_i in zip(self.utxos, x)]
+            [u.input_vbytes * x_i for u, x_i in zip(self.utxos, x, strict=True)]
         )
         total_in_expr = pulp.lpSum(
-            [u.value_sats * x_i for u, x_i in zip(self.utxos, x)]
+            [u.value_sats * x_i for u, x_i in zip(self.utxos, x, strict=True)]
         )
         return x, input_vb_expr, total_in_expr
 
@@ -165,10 +165,9 @@ class SimpleCoinSelectionModel:
         change_high = pulp.LpVariable("change_high", lowBound=0)
         change_low = pulp.LpVariable("change_low", lowBound=0, upBound=base - 1)
 
-        high_in = pulp.lpSum(
-            [high(u.value_sats) * x_i for u, x_i in zip(self.utxos, x)]
-        )
-        low_in = pulp.lpSum([low(u.value_sats) * x_i for u, x_i in zip(self.utxos, x)])
+        terms = list(zip(self.utxos, x, strict=True))
+        high_in = pulp.lpSum([high(u.value_sats) * x_i for u, x_i in terms])
+        low_in = pulp.lpSum([low(u.value_sats) * x_i for u, x_i in terms])
         prob += (high_in + carry - change_high == high(required)), "balance_high"
         prob += (
             (low_in - fee - base * carry - change_low == low(required)),
@@ -260,8 +259,8 @@ class SimpleCoinSelectionModel:
 
     def evaluate_fee_and_vbytes(self, selected: Sequence[UTXO]) -> tuple[int, int]:
         """
-        Deterministic post-solve computation using integer vbytes (ceil),
-        so your library returns consistent, wallet-like figures.
+        The rounded fee and vbytes of a selection, as (fee_sats, vbytes): the
+        figures build() models and the solver reports.
         """
         vbytes = self.fixed_vbytes() + sum((u.input_vbytes for u in selected), 0.0)
         return round_fee_and_vbytes(self.params.fee_rate_sat_per_vb, vbytes)

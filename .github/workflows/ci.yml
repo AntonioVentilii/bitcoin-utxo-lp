@@ -51,3 +51,13 @@ jobs:
 
       - name: Quality gate
         run: make gate
+
+  checks-pass:
+    needs: [ 'checks' ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/needs_success
+        with:
+          needs: '${{ toJson(needs) }}'

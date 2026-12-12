@@ -179,7 +179,10 @@ class WasteCoinSelectionModel:
         x, _, _ = self.with_change_model()._selection_vars()
 
         effective_value = pulp.lpSum(
-            [(u.value_sats - self._input_fee(u)) * x_i for u, x_i in zip(self.utxos, x)]
+            [
+                (u.value_sats - self._input_fee(u)) * x_i
+                for u, x_i in zip(self.utxos, x, strict=True)
+            ]
         )
         # One variable bounded by the window, not the same sum bounded twice:
         # CBC 2.10's preprocessing can call that pair of rows infeasible when
@@ -199,7 +202,7 @@ class WasteCoinSelectionModel:
         return pulp.lpSum(
             [
                 (self._input_fee(u) - self._long_term_fee(u)) * x_i
-                for u, x_i in zip(self.utxos, x)
+                for u, x_i in zip(self.utxos, x, strict=True)
             ]
         )
 
