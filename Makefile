@@ -14,4 +14,10 @@ typecheck:
 test:
 	pytest
 
-all: format lint typecheck test
+gate:
+	$(POETRY)  ruff check --no-fix .
+	$(POETRY)  python .github/scripts/check_ruff_baseline.py
+	npx --yes jscpd@5.4.2 .
+	bash .github/scripts/check-file-length.sh
+
+all: format lint typecheck test gate
