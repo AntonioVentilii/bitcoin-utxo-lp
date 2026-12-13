@@ -7,9 +7,6 @@ MAX_LINES=300
 # down: the pull request that shortens the file lowers it to the new count, and removes
 # it once the file is within MAX_LINES. Never raise one: split the file instead.
 CAPS="
-tests/test_optimality_exhaustive.py 439
-tests/test_unit_simple_model.py 304
-src/bitcoin_utxo_lp/model.py 302
 "
 
 cap_for() {

@@ -52,7 +52,9 @@ simulation/            coin selection simulator against Bitcoin Core's algorithm
 - A solver result says whether it is proven optimal (`SelectionResult.is_optimal`). Read
   PuLP's `sol_status`, never `LpStatus`, which says "Optimal" after a time limit too.
 - Any change to what a solver selects keeps the exhaustive tests in
-  `tests/test_optimality_exhaustive.py` passing: they are the proof of optimality.
+  `tests/test_optimality_exhaustive.py` (fee and batch) and
+  `tests/test_optimality_exhaustive_waste.py` (waste) passing: they are the proof of
+  optimality.
 
 ## Before you start
 

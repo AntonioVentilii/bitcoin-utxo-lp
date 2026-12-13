@@ -4,13 +4,13 @@
   (`src/bitcoin_utxo_lp/types.py:9`, `src/bitcoin_utxo_lp/model.py:29`,
   `src/bitcoin_utxo_lp/solver.py:28`). No mutable state; a solver is configured once.
 - **Models build, solvers run.** A model returns the PuLP problem and its variables
-  (`model.py:76` `build`, `model.py:178` `build_seed`) and never calls CBC. The solver
+  (`model.py:76` `build`, `model.py:177` `build_seed`) and never calls CBC. The solver
   calls CBC, reads the variables and builds the result (`solver.py:48`). Both solvers run
   the same path: `_seed_selection` (`solver.py:180`), `_warm_start` (`solver.py:156`),
   then `_solve_exact` (`solver.py:202`), or `_solve_optional` (`solver.py:222`) for a
   problem that may have no selection; a new solver reuses them rather than copies.
 - **One place for fee rounding.** `round_fee_and_vbytes` (`model.py:19`) is the only
-  code that rounds vbytes and fees; `evaluate_fee_and_vbytes` (`model.py:259`) and every
+  code that rounds vbytes and fees; `evaluate_fee_and_vbytes` (`model.py:257`) and every
   fee of the waste model go through it. The MILP mirrors it with integer variables, and
   the solver recomputes the reported figures with it after solving.
 - **Status from `sol_status`.** `solver.py:249` checks `prob.sol_status` against
@@ -28,8 +28,8 @@
   `simulation/`, so it stays.
 - **A new formulation maps onto an existing one when it can.** A batch with one change
   output sees its payments only through their totals, so `BatchCoinSelectionModel`
-  (`model.py:269`) builds the single-payment model for them (`as_single_payment`,
-  `model.py:282`) instead of a second copy of the constraints, and the solver maps a
+  (`model.py:267`) builds the single-payment model for them (`as_single_payment`,
+  `model.py:280`) instead of a second copy of the constraints, and the solver maps a
   batch first (`solver.py:51`). A formulation that changes the shape of the transaction
   (no change output, several change outputs) needs its own `build` and `build_seed`, in
   a module of its own, as `WasteCoinSelectionModel` (`waste_model.py:26`) has. Its
@@ -49,7 +49,7 @@
 - **Exact to the sat on large wallets.** CBC's tolerances are absolute once it scales a
   row, and a wallet of hundreds of bitcoin puts values near 1e11 sats in the balance
   next to a single sat. `build` writes the balance in two digits of base B, near the
-  square root of the largest amount (`_balance_in_digits`, `model.py:122`): one row per
+  square root of the largest amount (`_balance_in_digits`, `model.py:121`): one row per
   digit and an integer carry between them, so no coefficient exceeds about the square
   root, and the change digits are continuous, whole through the integers in their rows.
   Both models get it, the waste model through `build_with_change`. `build` also bounds
@@ -62,7 +62,8 @@
   better than the seed, and CBC reported the seed as optimal. Turning off the TwoMir
   cuts too made `simulation/` four times slower, and a continuous change in one row was
   as slow and still wrong on some wallets. The large-value tests in
-  `tests/test_optimality_exhaustive.py`, one per solver, prove it.
+  `tests/test_optimality_exhaustive.py` and `tests/test_optimality_exhaustive_waste.py`,
+  one per solver, prove it.
 - **Errors.** Invalid parameters raise `ValueError` while building (`model.py:52`). No
   selection at all raises `RuntimeError` from the solver (`solver.py:216`,
   `solver.py:142`). Nothing is
