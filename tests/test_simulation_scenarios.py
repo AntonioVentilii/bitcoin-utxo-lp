@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from simulation.coinselection import DEFAULT_MIN_RELAY_TX_FEE
+from simulation.coinselection.groups import DEFAULT_MIN_RELAY_TX_FEE
 from simulation.feerates import FeeRatePoint, load_feerates
 from simulation.scenarios import SCENARIOS, StepKind, generate_scenario
 

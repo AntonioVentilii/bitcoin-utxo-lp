@@ -7,7 +7,7 @@ from typing import Sequence
 import pytest
 
 from bitcoin_utxo_lp import UTXO
-from simulation.coinselection import CoinSelectionParams
+from simulation.coinselection.spend import CoinSelectionParams
 from simulation.feerates import load_feerates
 from simulation.report import main
 from simulation.scenarios import (

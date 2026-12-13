@@ -489,5 +489,5 @@ poetry run pytest
 - **Open later:** each version becomes Apache 2.0 (or GPL v2.0 or later) four years
   after its release.
 
-`simulation/coinselection.py`, the port of Bitcoin Core's algorithms, stays under
+`simulation/coinselection/`, the port of Bitcoin Core's algorithms, stays under
 Bitcoin Core's MIT licence.

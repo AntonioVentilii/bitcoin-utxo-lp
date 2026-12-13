@@ -10,23 +10,23 @@ import itertools
 import random
 
 from bitcoin_utxo_lp import UTXO
-from simulation.coinselection import (
+from simulation.coinselection.approximate import (
+    knapsack_solver,
+    largest_first,
+    select_coins_srd,
+)
+from simulation.coinselection.groups import (
     CHANGE_LOWER,
-    CoinSelectionParams,
     CoreSelection,
     OutputGroup,
     SelectionAlgorithm,
-    choose_selection_result,
-    coin_grinder,
     fee_for,
     generate_change_target,
     get_change,
-    knapsack_solver,
-    largest_first,
-    select_coins_bnb,
-    select_coins_srd,
     waste,
 )
+from simulation.coinselection.search import coin_grinder, select_coins_bnb
+from simulation.coinselection.spend import CoinSelectionParams, choose_selection_result
 
 _NO_WEIGHT_LIMIT = 10**9
 _ids = itertools.count()

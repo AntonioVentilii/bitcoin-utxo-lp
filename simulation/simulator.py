@@ -18,13 +18,13 @@ import time
 from dataclasses import dataclass
 
 from bitcoin_utxo_lp import UTXO
-from simulation.coinselection import (
+from simulation.coinselection.groups import (
     DEFAULT_CONSOLIDATE_FEERATE,
     P2WPKH_INPUT_VBYTES,
-    CoinSelectionParams,
     fee_for,
     generate_change_target,
 )
+from simulation.coinselection.spend import CoinSelectionParams
 from simulation.scenarios import Scenario, StepKind
 from simulation.selectors import Selector
 from simulation.transactions import transaction_for
