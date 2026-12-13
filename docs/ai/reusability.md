@@ -44,6 +44,7 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_mixed_utxos`, `_mixed_case` (tests)         | `tests/test_unit_simple_model.py:40`, `tests/test_unit_simple_model.py:50` | Four inputs of different values and sizes, and the 60,000 sat payment from them |
 | `_two_of_three_case` (tests)                  | `tests/test_unit_simple_model.py:59` | Three equal inputs, any two of which fund the payment |
 | `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:153` | Replays a CBC early stop with a given `sol_status`       |
+| `_two_inputs_case` (tests)                    | `tests/test_waste_model.py:44` | Two inputs, either of which funds the 20,000 sat payment, at a given fee rate |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture, written in `CASES_FORMAT_VERSION` |
 
 In `simulation/` (not published; import from `simulation.<module>`):
@@ -63,9 +64,9 @@ In `simulation/` (not published; import from `simulation.<module>`):
 | `FeeRatePoint`, `load_feerates`               | `feerates.py:26`, `feerates.py:62` | The saved fee rate history, oldest first                    |
 | `SCENARIOS`, `generate_scenario`             | `scenarios.py:59`, `scenarios.py:92` | The scenario specs and the seeded generator               |
 | `WITH_CHANGE`, `CHANGELESS`                   | `transactions.py:26`      | The P2WPKH `TxSizing` of the simulated transactions                  |
-| `_milp_params` (private)                      | `selectors.py:154`        | The library's `SelectionParams` for a payment, with Core's minimum viable change |
-| `MILPSelector`, `WasteMILPSelector`           | `selectors.py:165`, `selectors.py:189` | The library's fee and waste models as selectors        |
-| `selectors`                                   | `selectors.py:226`        | Every algorithm the report compares, both MILPs included             |
-| `Choice`                                      | `selectors.py:35`         | An algorithm's inputs, whether it proved them best, its change decision if it made one |
+| `_milp_params` (private)                      | `selectors.py:155`        | The library's `SelectionParams` for a payment, with Core's minimum viable change |
+| `MILPSelector`, `WasteMILPSelector`           | `selectors.py:166`, `selectors.py:190` | The library's fee and waste models as selectors        |
+| `selectors`                                   | `selectors.py:227`        | Every algorithm the report compares, both MILPs included             |
+| `Choice`                                      | `selectors.py:36`         | An algorithm's inputs, whether it proved them best, its change decision if it made one |
 | `build_transaction`, `transaction_for`        | `transactions.py:81`, `transactions.py:93` | Fee and change of a payment from its inputs, the same formula for every algorithm; `transaction_for` keeps a choice's own change decision |
 | `simulate`, `SimulationResult`                | `simulator.py:101`, `simulator.py:45` | One scenario with one algorithm, and its totals         |

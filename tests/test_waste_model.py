@@ -41,6 +41,14 @@ def _model(
     )
 
 
+def _two_inputs_case(
+    fee_rate: float,
+) -> tuple[list[UTXO], WasteCoinSelectionModel]:
+    """40,000 and 30,000 sats paying 20,000: either input alone funds it."""
+    utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
+    return utxos, _model(utxos, target_sats=20_000, fee_rate=fee_rate)
+
+
 def test_cost_of_change_is_the_output_now_plus_its_spend_later() -> None:
     model = _model([_utxo(0, 40_000)], target_sats=20_000, fee_rate=20.0)
 
@@ -51,8 +59,7 @@ def test_below_the_long_term_rate_it_consolidates() -> None:
     # At 1 sat/vB an input costs 68 now against 680 later; change costs 235.
     #   one input:   (68 - 680) + 235      = -377
     #   both inputs: 2 * (68 - 680) + 235  = -989
-    utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
-    model = _model(utxos, target_sats=20_000, fee_rate=1.0)
+    utxos, model = _two_inputs_case(fee_rate=1.0)
 
     res = WasteMILPSolver().solve(model)
 
@@ -70,8 +77,7 @@ def test_above_the_long_term_rate_it_spends_one_input() -> None:
     # At 20 sat/vB:
     #   one input:   (1360 - 680) + cost of change (620 + 204)  = 1504
     #   both inputs: 2 * (1360 - 680) + 824                      = 2184
-    utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
-    model = _model(utxos, target_sats=20_000, fee_rate=20.0)
+    utxos, model = _two_inputs_case(fee_rate=20.0)
 
     res = WasteMILPSolver().solve(model)
 
@@ -158,8 +164,7 @@ def test_invalid_long_term_rate_raises() -> None:
 def test_time_limited_selection_is_returned_not_optimal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
-    model = _model(utxos, target_sats=20_000, fee_rate=20.0)
+    utxos, model = _two_inputs_case(fee_rate=20.0)
     _stop_cbc_with(monkeypatch, pulp.LpSolutionIntegerFeasible)
 
     res = WasteMILPSolver(time_limit_seconds=1).solve(model)
@@ -173,8 +178,7 @@ def test_time_limited_selection_is_returned_not_optimal(
 def test_time_limit_before_cbc_finds_any_selection_returns_the_greedy_seed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
-    model = _model(utxos, target_sats=20_000, fee_rate=20.0)
+    utxos, model = _two_inputs_case(fee_rate=20.0)
     _stop_cbc_with(monkeypatch, pulp.LpSolutionNoSolutionFound)
 
     res = WasteMILPSolver(time_limit_seconds=1).solve(model)
