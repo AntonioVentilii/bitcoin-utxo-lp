@@ -14,7 +14,7 @@ from bitcoin_utxo_lp import (
 )
 
 
-class UtxoIn(TypedDict):
+class UtxoRecord(TypedDict):
     txid: str
     vout: nat32
     value_sats: nat64
@@ -34,15 +34,8 @@ class SelectionParamsIn(TypedDict):
     sizing: TxSizingIn
 
 
-class UtxoOut(TypedDict):
-    txid: str
-    vout: nat32
-    value_sats: nat64
-    input_vbytes: float
-
-
 class SelectionResultOut(TypedDict):
-    selected: Vec[UtxoOut]
+    selected: Vec[UtxoRecord]
     change_sats: nat64
     fee_sats: nat64
     tx_vbytes: nat64
@@ -57,7 +50,7 @@ class SolveErr(TypedDict):
 
 class SolveArgs(TypedDict):
     params: SelectionParamsIn
-    utxos: Vec[UtxoIn]
+    utxos: Vec[UtxoRecord]
 
 
 class SolveResult(TypedDict, total=False):
@@ -102,7 +95,7 @@ def solve_utxo_selection(args: SolveArgs) -> SolveResult:
 
         res: SelectionResult = solver.solve(model)
 
-        selected_out: Vec[UtxoOut] = [
+        selected_out: Vec[UtxoRecord] = [
             {
                 "txid": u.txid,
                 "vout": u.vout,
