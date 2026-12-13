@@ -44,6 +44,7 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_mixed_utxos`, `_mixed_case` (tests)         | `tests/test_unit_simple_model.py:40`, `tests/test_unit_simple_model.py:50` | Four inputs of different values and sizes, and the 60,000 sat payment from them |
 | `_two_of_three_case` (tests)                  | `tests/test_unit_simple_model.py:59` | Three equal inputs, any two of which fund the payment |
 | `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:153` | Replays a CBC early stop with a given `sol_status`       |
+| `_two_inputs_case` (tests)                    | `tests/test_waste_model.py:44` | Two inputs, either of which funds the 20,000 sat payment, at a given fee rate |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture, written in `CASES_FORMAT_VERSION` |
 
 In `simulation/` (not published; import from `simulation.<module>`):
