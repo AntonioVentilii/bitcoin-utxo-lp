@@ -5,33 +5,34 @@ marked (tests) are helpers inside the test suite, not part of the package.
 
 | Name                                          | Where                     | What                                                                 |
 | --------------------------------------------- | ------------------------- | -------------------------------------------------------------------- |
-| `UTXO`                                        | `types.py:8`              | A spendable output: txid, vout, value in sats, input size in vbytes  |
-| `TxSizing`                                    | `types.py:18`             | Fixed vbytes of the transaction: overhead, recipient and change outputs |
-| `SelectionParams`                             | `types.py:33`             | Target, fee rate, minimum change and sizing for one run              |
-| `Payment`                                     | `types.py:43`             | One recipient of a batch: amount in sats, output size in vbytes      |
-| `BatchSelectionParams`                        | `types.py:51`             | Payments, fee rate, minimum change, overhead and change output for one batch |
-| `SelectionResult`                             | `types.py:62`             | Selected UTXOs, change, fee, vbytes, `is_optimal`; `total_input_sats`, `total_output_sats` |
-| `WasteEvaluation`                             | `types.py:82`             | The transaction a selection makes under the waste model: change, excess, fee, vbytes, waste |
-| `round_fee_and_vbytes` (private to the package) | `model.py:12`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
-| `SimpleCoinSelectionModel`                    | `model.py:23`             | The single-payment model with a change output                        |
-| `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:34`             | Overhead plus both outputs, in vbytes                                |
-| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:260`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
-| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:69`, `model.py:179` | The exact MILP and the fast seed problem                        |
-| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:210`, `waste_model.py:218` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
-| `BatchCoinSelectionModel`                     | `model.py:270`            | Several payments and one change output in one transaction            |
-| `BatchCoinSelectionModel.as_single_payment`   | `model.py:283`            | The single-payment model for the summed amounts and output sizes     |
-| `WasteCoinSelectionModel`                     | `waste_model.py:20`       | Minimises Bitcoin Core's waste metric, with or without a change output |
-| `WasteCoinSelectionModel.evaluate`            | `waste_model.py:106`      | The least-waste transaction a selection funds, or None               |
-| `WasteCoinSelectionModel.build_changeless` / `build_with_change` | `waste_model.py:169`, `waste_model.py:149` | The exact problems without and with a change output; their objective is the waste |
-| `WasteCoinSelectionModel.with_change_model`   | `waste_model.py:50`       | The simple model of the transaction with change (change at least 1 sat) |
-| `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:96`       | Change output fee now plus its spend at the discard rate             |
-| `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:13`, `waste_model.py:16` | Bitcoin Core's defaults for the waste model's rates |
-| `SimpleMILPSolver`                            | `solver.py:23`            | Solves the simple and batch models with CBC within an optional time limit |
-| `WasteMILPSolver`                             | `solver.py:82`             | Solves the waste model's two problems with the same time limit, seed and `is_optimal` |
+| `UTXO`                                        | `types.py:10`              | A spendable output: txid, vout, value in sats, input size in vbytes  |
+| `TxSizing`                                    | `types.py:20`             | Fixed vbytes of the transaction: overhead, recipient and change outputs |
+| `SelectionParams`                             | `types.py:35`             | Target, fee rate, minimum change and sizing for one run              |
+| `Payment`                                     | `types.py:45`             | One recipient of a batch: amount in sats, output size in vbytes      |
+| `BatchSelectionParams`                        | `types.py:53`             | Payments, fee rate, minimum change, overhead and change output for one batch |
+| `SelectionResult`                             | `types.py:64`             | Selected UTXOs, change, fee, vbytes, `is_optimal`; `total_input_sats`, `total_output_sats` |
+| `WasteEvaluation`                             | `types.py:84`             | The transaction a selection makes under the waste model: change, excess, fee, vbytes, waste |
+| `SelectionProblem`, `ChangeProblem` (private to the package) | `types.py:107`, `types.py:110` | The two shapes the models' `build*` methods return: (problem, x_vars), and with the change, fee and vbytes too |
+| `round_fee_and_vbytes` (private to the package) | `model.py:19`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
+| `SimpleCoinSelectionModel`                    | `model.py:30`             | The single-payment model with a change output                        |
+| `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:41`             | Overhead plus both outputs, in vbytes                                |
+| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:259`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
+| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:76`, `model.py:178` | The exact MILP and the fast seed problem                        |
+| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:209`, `waste_model.py:216` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
+| `BatchCoinSelectionModel`                     | `model.py:269`            | Several payments and one change output in one transaction            |
+| `BatchCoinSelectionModel.as_single_payment`   | `model.py:282`            | The single-payment model for the summed amounts and output sizes     |
+| `WasteCoinSelectionModel`                     | `waste_model.py:26`       | Minimises Bitcoin Core's waste metric, with or without a change output |
+| `WasteCoinSelectionModel.evaluate`            | `waste_model.py:112`      | The least-waste transaction a selection funds, or None               |
+| `WasteCoinSelectionModel.build_changeless` / `build_with_change` | `waste_model.py:167`, `waste_model.py:155` | The exact problems without and with a change output; their objective is the waste |
+| `WasteCoinSelectionModel.with_change_model`   | `waste_model.py:56`       | The simple model of the transaction with change (change at least 1 sat) |
+| `WasteCoinSelectionModel.cost_of_change`      | `waste_model.py:102`       | Change output fee now plus its spend at the discard rate             |
+| `DEFAULT_LONG_TERM_FEE_RATE_SAT_PER_VB`, `DEFAULT_DISCARD_FEE_RATE_SAT_PER_VB` | `waste_model.py:19`, `waste_model.py:22` | Bitcoin Core's defaults for the waste model's rates |
+| `SimpleMILPSolver`                            | `solver.py:29`            | Solves the simple and batch models with CBC within an optional time limit |
+| `WasteMILPSolver`                             | `solver.py:88`             | Solves the waste model's two problems with the same time limit, seed and `is_optimal` |
 | `_seed_selection`, `_solve_exact` (private)   | `solver.py:180`, `solver.py:202` | The seed pass and the exact pass with its fallback, shared by both solvers |
 | `_solve_optional` (private)                   | `solver.py:222`           | The exact pass for a problem that may have no selection: none, and whether that is proven |
-| `_warm_start` (private)                       | `solver.py:150`           | Sets a seed and its rounded fee and vbytes as the initial values of `build()`; CBC completes the rest |
-| `_EXACT_CBC_OPTIONS` (private)                | `solver.py:19`            | CBC's options for every exact pass (Gomory cuts off)                 |
+| `_warm_start` (private)                       | `solver.py:156`           | Sets a seed and its rounded fee and vbytes as the initial values of `build()`; CBC completes the rest |
+| `_EXACT_CBC_OPTIONS` (private)                | `solver.py:25`            | CBC's options for every exact pass (Gomory cuts off)                 |
 | `_read_selection` (private)                   | `solver.py:262`           | The UTXOs whose binary variable is set                               |
 | `_remaining_seconds` (private)                | `solver.py:256`           | Time left before a deadline                                          |
 | `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:20` | The 10 / 31 / 31 vbytes sizing the tests use              |

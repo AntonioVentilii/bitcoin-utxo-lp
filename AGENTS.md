@@ -46,7 +46,7 @@ simulation/            coin selection simulator against Bitcoin Core's algorithm
 ## Specific to this repository
 
 - Fees are rounded up to whole vbytes and whole sats as wallets do. The rounding lives
-  in one place, `round_fee_and_vbytes` (`src/bitcoin_utxo_lp/model.py:12`), which
+  in one place, `round_fee_and_vbytes` (`src/bitcoin_utxo_lp/model.py:19`), which
   `evaluate_fee_and_vbytes` and the waste model call, and the MILP models the same
   integers. Never compute a fee another way in library code.
 - A solver result says whether it is proven optimal (`SelectionResult.is_optimal`). Read

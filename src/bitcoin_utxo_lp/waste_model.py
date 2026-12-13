@@ -6,7 +6,13 @@ from typing import Sequence
 import pulp
 
 from .model import SimpleCoinSelectionModel, round_fee_and_vbytes
-from .types import UTXO, SelectionParams, WasteEvaluation
+from .types import (
+    UTXO,
+    ChangeProblem,
+    SelectionParams,
+    SelectionProblem,
+    WasteEvaluation,
+)
 
 # Bitcoin Core's -consolidatefeerate: the fee rate a wallet expects to pay in
 # the long run, below which spending more inputs now is cheaper than later.
@@ -146,15 +152,7 @@ class WasteCoinSelectionModel:
 
         return min(options, key=lambda o: o.waste_sats, default=None)
 
-    def build_with_change(
-        self,
-    ) -> tuple[
-        pulp.LpProblem,
-        list[pulp.LpVariable],
-        pulp.LpAffineExpression,
-        pulp.LpVariable,
-        pulp.LpVariable,
-    ]:
+    def build_with_change(self) -> ChangeProblem:
         """
         The exact problem for transactions with a change output, as
         (problem, x_vars, change_expr, fee_var, vbytes_var): the constraints of
@@ -166,7 +164,7 @@ class WasteCoinSelectionModel:
         prob.setObjective(self._input_waste(x) + self.cost_of_change())
         return prob, x, change, fee, vbytes
 
-    def build_changeless(self) -> tuple[pulp.LpProblem, list[pulp.LpVariable]]:
+    def build_changeless(self) -> SelectionProblem:
         """
         The exact problem for transactions without a change output, as
         (problem, x_vars): the excess lies between 0 and the cost of change
@@ -206,7 +204,7 @@ class WasteCoinSelectionModel:
             ]
         )
 
-    def build_seed(self) -> tuple[pulp.LpProblem, list[pulp.LpVariable]]:
+    def build_seed(self) -> SelectionProblem:
         """
         A quick first pass, as (problem, x_vars): the seed of
         SimpleCoinSelectionModel. Its selections fund a change output of at
