@@ -17,11 +17,11 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_fee_sats` (private)                         | `waste_model.py:212`     | The fee alone, through `round_fee_and_vbytes`: the waste model's input and change fees |
 | `SimpleCoinSelectionModel`                    | `model.py:30`             | The single-payment model with a change output                        |
 | `SimpleCoinSelectionModel.fixed_vbytes`       | `model.py:41`             | Overhead plus both outputs, in vbytes                                |
-| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:259`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
-| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:76`, `model.py:178` | The exact MILP and the fast seed problem                        |
-| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:209`, `waste_model.py:206` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
-| `BatchCoinSelectionModel`                     | `model.py:269`            | Several payments and one change output in one transaction            |
-| `BatchCoinSelectionModel.as_single_payment`   | `model.py:282`            | The single-payment model for the summed amounts and output sizes     |
+| `SimpleCoinSelectionModel.evaluate_fee_and_vbytes` | `model.py:257`       | Rounded vbytes and fee for any selection, through `round_fee_and_vbytes` |
+| `SimpleCoinSelectionModel.build` / `build_seed` | `model.py:76`, `model.py:177` | The exact MILP and the fast seed problem                        |
+| `SimpleCoinSelectionModel.greedy_seed` / `WasteCoinSelectionModel.greedy_seed` | `model.py:207`, `waste_model.py:206` | A selection that meets `build_seed`'s constraint without CBC, the fallback when the seed pass times out |
+| `BatchCoinSelectionModel`                     | `model.py:267`            | Several payments and one change output in one transaction            |
+| `BatchCoinSelectionModel.as_single_payment`   | `model.py:280`            | The single-payment model for the summed amounts and output sizes     |
 | `WasteCoinSelectionModel`                     | `waste_model.py:26`       | Minimises Bitcoin Core's waste metric, with or without a change output |
 | `WasteCoinSelectionModel.evaluate`            | `waste_model.py:102`      | The least-waste transaction a selection funds, or None               |
 | `WasteCoinSelectionModel.build_changeless` / `build_with_change` | `waste_model.py:157`, `waste_model.py:145` | The exact problems without and with a change output; their objective is the waste |
@@ -38,9 +38,9 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_remaining_seconds` (private)                | `solver.py:256`           | Time left before a deadline                                          |
 | `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:20` | The 10 / 31 / 31 vbytes sizing the tests use              |
 | `_one_utxo_case` (tests)                      | `tests/test_unit_simple_model.py:28` | One 68 vB input at 1 sat/vB, fee 140: the case worked out by hand |
-| `_mixed_utxos`, `_mixed_case` (tests)         | `tests/test_unit_simple_model.py:42`, `tests/test_unit_simple_model.py:52` | Four inputs of different values and sizes, and the 60,000 sat payment from them |
-| `_two_of_three_case` (tests)                  | `tests/test_unit_simple_model.py:62` | Three equal inputs, any two of which fund the payment |
-| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:161` | Replays a CBC early stop with a given `sol_status`       |
+| `_mixed_utxos`, `_mixed_case` (tests)         | `tests/test_unit_simple_model.py:40`, `tests/test_unit_simple_model.py:50` | Four inputs of different values and sizes, and the 60,000 sat payment from them |
+| `_two_of_three_case` (tests)                  | `tests/test_unit_simple_model.py:59` | Three equal inputs, any two of which fund the payment |
+| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:153` | Replays a CBC early stop with a given `sol_status`       |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
 
 In `simulation/` (not published; import from `simulation.<module>`):
