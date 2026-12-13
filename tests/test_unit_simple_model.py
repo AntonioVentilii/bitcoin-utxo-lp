@@ -29,14 +29,12 @@ def _one_utxo_case(
     value_sats: int = 1000, target_sats: int = 300
 ) -> tuple[UTXO, SelectionParams]:
     """One 68 vB input at 1 sat/vB: 140 vB and a fee of 140 sats with change."""
-    utxo = UTXO(txid="a" * 64, vout=0, value_sats=value_sats, input_vbytes=68.0)
-    params = SelectionParams(
+    return UTXO("a" * 64, 0, value_sats, 68.0), SelectionParams(
         target_sats=target_sats,
         fee_rate_sat_per_vb=1.0,
         min_change_sats=1,
         sizing=_default_sizing(),
     )
-    return utxo, params
 
 
 def _mixed_utxos() -> list[UTXO]:
@@ -50,28 +48,22 @@ def _mixed_utxos() -> list[UTXO]:
 
 
 def _mixed_case(fee_rate: float) -> tuple[list[UTXO], SelectionParams]:
-    params = SelectionParams(
+    return _mixed_utxos(), SelectionParams(
         target_sats=60_000,
         fee_rate_sat_per_vb=fee_rate,
         min_change_sats=546,
         sizing=_default_sizing(),
     )
-    return _mixed_utxos(), params
 
 
 def _two_of_three_case() -> tuple[list[UTXO], SelectionParams]:
     """Three equal 10,000 sat inputs for 15,000 sats: any two fund it."""
-    utxos = [
-        UTXO(txid=f"{i:064x}", vout=0, value_sats=10_000, input_vbytes=68.0)
-        for i in range(3)
-    ]
-    params = SelectionParams(
+    return [UTXO(f"{i:064x}", 0, 10_000, 68.0) for i in range(3)], SelectionParams(
         target_sats=15_000,
         fee_rate_sat_per_vb=1.0,
         min_change_sats=546,
         sizing=_default_sizing(),
     )
-    return utxos, params
 
 
 def test_evaluate_fee_and_vbytes_known_case() -> None:
