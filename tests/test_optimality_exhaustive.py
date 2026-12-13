@@ -13,6 +13,7 @@ from bitcoin_utxo_lp import (
     BatchSelectionParams,
     Payment,
     SelectionParams,
+    SelectionResult,
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
     TxSizing,
@@ -191,6 +192,7 @@ def test_exhaustive_optimality_batch(payments: list[Payment], fee_rate: float) -
 # rate; plus the cost of change with a change output, or the excess without.
 LONG_TERM_RATE = 10.0
 DISCARD_RATE = 3.0
+RATES = (LONG_TERM_RATE, DISCARD_RATE)
 CHANGE_SPEND_VBYTES = 68.0
 
 
@@ -230,6 +232,30 @@ def _waste_by_hand(
     return min(wastes, default=None)
 
 
+def _least_waste_by_hand(
+    params: SelectionParams, utxos: list[UTXO], rates: tuple[float, float]
+) -> int:
+    """The least waste over every subset of `utxos`, each by _waste_by_hand."""
+    wastes = [
+        _waste_by_hand(params, list(itertools.compress(utxos, bits)), *rates)
+        for bits in itertools.product([False, True], repeat=len(utxos))
+    ]
+    return min(w for w in wastes if w is not None)
+
+
+def _solve_waste(
+    params: SelectionParams, utxos: list[UTXO], rates: tuple[float, float]
+) -> SelectionResult:
+    model = WasteCoinSelectionModel(
+        utxos=utxos,
+        params=params,
+        change_spend_vbytes=CHANGE_SPEND_VBYTES,
+        long_term_fee_rate_sat_per_vb=rates[0],
+        discard_fee_rate_sat_per_vb=rates[1],
+    )
+    return WasteMILPSolver(time_limit_seconds=10).solve(model)
+
+
 # Below the long-term rate the least waste spends every input, with change.
 # Above it, it has no change output for 95,000 (at 12.3 and 25 sat/vB) and
 # 69,050 (at 12.3), and one for 47,600.
@@ -256,20 +282,9 @@ def test_exhaustive_least_waste_small_instance(
         min_change_sats=546,
         sizing=_default_sizing(),
     )
-    wastes = [
-        _waste_by_hand(params, list(itertools.compress(utxos, bits)))
-        for bits in itertools.product([False, True], repeat=len(utxos))
-    ]
-    best = min(w for w in wastes if w is not None)
+    best = _least_waste_by_hand(params, utxos, RATES)
 
-    model = WasteCoinSelectionModel(
-        utxos=utxos,
-        params=params,
-        change_spend_vbytes=CHANGE_SPEND_VBYTES,
-        long_term_fee_rate_sat_per_vb=LONG_TERM_RATE,
-        discard_fee_rate_sat_per_vb=DISCARD_RATE,
-    )
-    res = WasteMILPSolver(time_limit_seconds=10).solve(model)
+    res = _solve_waste(params, utxos, RATES)
 
     assert res.is_optimal
     assert _waste_by_hand(params, list(res.selected)) == best
@@ -353,31 +368,13 @@ def test_exhaustive_least_fee_large_values(seed: int) -> None:
 @pytest.mark.parametrize("seed", range(40))
 def test_exhaustive_least_waste_large_values(seed: int) -> None:
     utxos, params = _large_wallet(seed)
-    long_term_rate, discard_rate = 7.0, 2.0
-    wastes = [
-        _waste_by_hand(
-            params,
-            list(itertools.compress(utxos, bits)),
-            long_term_rate,
-            discard_rate,
-        )
-        for bits in itertools.product([False, True], repeat=len(utxos))
-    ]
-    best = min(w for w in wastes if w is not None)
+    rates = (7.0, 2.0)
+    best = _least_waste_by_hand(params, utxos, rates)
 
-    model = WasteCoinSelectionModel(
-        utxos=utxos,
-        params=params,
-        change_spend_vbytes=CHANGE_SPEND_VBYTES,
-        long_term_fee_rate_sat_per_vb=long_term_rate,
-        discard_fee_rate_sat_per_vb=discard_rate,
-    )
-    res = WasteMILPSolver(time_limit_seconds=10).solve(model)
+    res = _solve_waste(params, utxos, rates)
 
     assert res.is_optimal
-    assert (
-        _waste_by_hand(params, list(res.selected), long_term_rate, discard_rate) == best
-    )
+    assert _waste_by_hand(params, list(res.selected), *rates) == best
     assert res.total_input_sats == params.target_sats + res.fee_sats + res.change_sats
 
 
@@ -441,16 +438,9 @@ def test_exhaustive_least_waste_cases_cbc_once_got_wrong(
         min_change_sats=min_change_sats,
         sizing=sizing,
     )
-    wastes = [
-        _waste_by_hand(params, list(itertools.compress(utxos, bits)))
-        for bits in itertools.product([False, True], repeat=len(utxos))
-    ]
-    assert min(w for w in wastes if w is not None) == best
+    assert _least_waste_by_hand(params, utxos, RATES) == best
 
-    model = WasteCoinSelectionModel(
-        utxos=utxos, params=params, change_spend_vbytes=CHANGE_SPEND_VBYTES
-    )
-    res = WasteMILPSolver(time_limit_seconds=10).solve(model)
+    res = _solve_waste(params, utxos, RATES)
 
     assert res.is_optimal
     assert _waste_by_hand(params, list(res.selected)) == best
