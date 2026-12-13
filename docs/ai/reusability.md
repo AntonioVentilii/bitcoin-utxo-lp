@@ -35,7 +35,10 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_read_selection` (private)                   | `solver.py:262`           | The UTXOs whose binary variable is set                               |
 | `_remaining_seconds` (private)                | `solver.py:256`           | Time left before a deadline                                          |
 | `_default_sizing` (tests)                     | `tests/test_unit_simple_model.py:20` | The 10 / 31 / 31 vbytes sizing the tests use              |
-| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:147` | Replays a CBC early stop with a given `sol_status`       |
+| `_one_utxo_case` (tests)                      | `tests/test_unit_simple_model.py:28` | One 68 vB input at 1 sat/vB, fee 140: the case worked out by hand |
+| `_mixed_utxos`, `_mixed_case` (tests)         | `tests/test_unit_simple_model.py:42`, `tests/test_unit_simple_model.py:52` | Four inputs of different values and sizes, and the 60,000 sat payment from them |
+| `_two_of_three_case` (tests)                  | `tests/test_unit_simple_model.py:62` | Three equal inputs, any two of which fund the payment |
+| `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:161` | Replays a CBC early stop with a given `sol_status`       |
 | `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
 
 In `simulation/` (not published; import from `simulation.<module>`):

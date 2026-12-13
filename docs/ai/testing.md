@@ -26,9 +26,9 @@ How tests are written here:
 - Never assert one specific selection when another has the same fee and vbytes: assert
   the count or the invariants.
 - A real time limit is not reproducible. To test a time-limited path, replay what PuLP
-  reports with `_stop_cbc_with` (`tests/test_unit_simple_model.py:147`) or a monkeypatched
+  reports with `_stop_cbc_with` (`tests/test_unit_simple_model.py:161`) or a monkeypatched
   `pulp.LpProblem.solve`.
 - A change to what the solver selects adds its case to the exhaustive test. A case CBC
   got wrong goes in as it was found, with what went wrong in a comment.
-- Reuse `_default_sizing` in `tests/test_unit_simple_model.py` rather than writing the
-  sizing again.
+- Reuse `_default_sizing` and the cases beside it in `tests/test_unit_simple_model.py`
+  (`_one_utxo_case`, `_mixed_case`, `_two_of_three_case`) rather than writing them again.

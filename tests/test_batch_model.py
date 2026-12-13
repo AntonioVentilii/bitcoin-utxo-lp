@@ -15,6 +15,7 @@ from bitcoin_utxo_lp import (
     SimpleMILPSolver,
     TxSizing,
 )
+from tests.test_unit_simple_model import _mixed_utxos
 
 # Sizes of a segwit transaction: 10.5 vB of overhead, P2WPKH outputs of 31 vB
 # and P2TR outputs of 43 vB, P2WPKH inputs of 67.75 vB and P2TR inputs of 57.5 vB.
@@ -96,12 +97,7 @@ def test_batch_needs_two_inputs_at_fractional_fee_rates(fee_rate: float) -> None
 
 
 def test_one_payment_batch_matches_the_single_payment_model() -> None:
-    utxos = [
-        UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=s)
-        for i, (v, s) in enumerate(
-            [(50_000, 67.75), (30_000, 57.5), (20_000, 91.0), (8_000, 148.0)]
-        )
-    ]
+    utxos = _mixed_utxos()
     single = SelectionParams(
         target_sats=60_000,
         fee_rate_sat_per_vb=3.7,
