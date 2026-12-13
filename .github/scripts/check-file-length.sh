@@ -7,7 +7,6 @@ MAX_LINES=300
 # down: the pull request that shortens the file lowers it to the new count, and removes
 # it once the file is within MAX_LINES. Never raise one: split the file instead.
 CAPS="
-simulation/coinselection.py 690
 "
 
 cap_for() {

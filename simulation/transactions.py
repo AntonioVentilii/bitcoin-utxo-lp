@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Sequence
 
 from bitcoin_utxo_lp import UTXO, SelectionParams, SimpleCoinSelectionModel, TxSizing
-from simulation.coinselection import (
+from simulation.coinselection.groups import (
     MAX_STANDARD_TX_WEIGHT,
     P2WPKH_OUTPUT_VBYTES,
     WITNESS_SCALE_FACTOR,

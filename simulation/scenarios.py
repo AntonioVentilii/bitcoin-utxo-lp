@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Sequence
 
-from simulation.coinselection import DEFAULT_MIN_RELAY_TX_FEE
+from simulation.coinselection.groups import DEFAULT_MIN_RELAY_TX_FEE
 from simulation.feerates import FeeRatePoint
 
 # Spread of the log-normal amounts: about two thirds of them fall between

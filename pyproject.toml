@@ -101,7 +101,8 @@ max-complexity = 10
 # .github/scripts/check_ruff_baseline.py fails on an entry no longer needed. Never add
 # an entry or a code to get to green: change the code instead.
 [tool.ruff.lint.per-file-ignores]
-"simulation/coinselection.py" = ["C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR1702"]
+"simulation/coinselection/approximate.py" = ["C901", "PLR0911", "PLR0912", "PLR0913", "PLR1702"]
+"simulation/coinselection/search.py" = ["C901", "PLR0912", "PLR0915", "PLR1702"]
 
 [tool.ruff.lint.pylint]
 max-args = 5

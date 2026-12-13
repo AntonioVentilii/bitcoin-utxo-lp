@@ -17,16 +17,17 @@ from bitcoin_utxo_lp import (
     WasteCoinSelectionModel,
     WasteMILPSolver,
 )
-from simulation.coinselection import (
-    CoinSelectionParams,
-    CoreSelection,
-    OutputGroup,
-    choose_selection_result,
-    coin_grinder,
+from simulation.coinselection.approximate import (
     knapsack_solver,
     largest_first,
-    positive_groups,
     select_coins_srd,
+)
+from simulation.coinselection.groups import CoreSelection, OutputGroup
+from simulation.coinselection.search import coin_grinder
+from simulation.coinselection.spend import (
+    CoinSelectionParams,
+    choose_selection_result,
+    positive_groups,
 )
 from simulation.transactions import WITH_CHANGE
 

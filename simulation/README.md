@@ -12,7 +12,7 @@ spend.
 
 ## Algorithms
 
-`coinselection.py` ports Bitcoin Core v29.0's algorithms from
+`coinselection/` ports Bitcoin Core v29.0's algorithms from
 [`src/wallet/coinselection.cpp`](https://github.com/bitcoin/bitcoin/blob/v29.0/src/wallet/coinselection.cpp)
 and the parameters and the final choice from
 [`src/wallet/spend.cpp`](https://github.com/bitcoin/bitcoin/blob/v29.0/src/wallet/spend.cpp)

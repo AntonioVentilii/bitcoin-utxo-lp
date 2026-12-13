@@ -11,7 +11,7 @@ import argparse
 import sys
 from typing import Sequence
 
-from simulation.coinselection import DEFAULT_CONSOLIDATE_FEERATE
+from simulation.coinselection.groups import DEFAULT_CONSOLIDATE_FEERATE
 from simulation.feerates import load_feerates
 from simulation.scenarios import SCENARIOS, Scenario, generate_scenario
 from simulation.selectors import selectors
