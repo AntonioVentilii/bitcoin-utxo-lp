@@ -46,6 +46,18 @@ def _group(
     )
 
 
+def _pool_at(params: CoinSelectionParams, values: tuple[int, ...]) -> list[OutputGroup]:
+    """68 vB coins worth `values`, at the parameters' fee rates."""
+    return [
+        OutputGroup.from_utxo(
+            UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=68.0),
+            params.effective_feerate,
+            params.long_term_feerate,
+        )
+        for i, v in enumerate(values)
+    ]
+
+
 def _values(selection: CoreSelection | None) -> list[int]:
     assert selection is not None
     return sorted(g.effective_value for g in selection.groups)
@@ -252,14 +264,7 @@ def test_largest_first_skips_a_coin_too_heavy_to_fit() -> None:
 
 def test_choose_selection_result_prefers_a_changeless_match() -> None:
     params = CoinSelectionParams(effective_feerate=20_000, min_change_target=60_000)
-    pool = [
-        OutputGroup.from_utxo(
-            UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=68.0),
-            params.effective_feerate,
-            params.long_term_feerate,
-        )
-        for i, v in enumerate((500_000, 201_360, 30_000))
-    ]
+    pool = _pool_at(params, (500_000, 201_360, 30_000))
     # 201_360 - 1_360 (68 vB at 20 sat/vB) pays 199_160 plus 840 (42 vB) exactly.
     target = params.selection_target(199_160)
 
@@ -273,14 +278,7 @@ def test_choose_selection_result_prefers_a_changeless_match() -> None:
 
 def test_choose_selection_result_needs_change_without_a_match() -> None:
     params = CoinSelectionParams(effective_feerate=50_000, min_change_target=60_000)
-    pool = [
-        OutputGroup.from_utxo(
-            UTXO(txid=f"{i:064x}", vout=0, value_sats=v, input_vbytes=68.0),
-            params.effective_feerate,
-            params.long_term_feerate,
-        )
-        for i, v in enumerate((500_000, 400_000, 30_000))
-    ]
+    pool = _pool_at(params, (500_000, 400_000, 30_000))
     target = params.selection_target(100_000)
 
     selection = choose_selection_result(pool, target, params, random.Random(0))
