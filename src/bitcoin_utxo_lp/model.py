@@ -86,7 +86,6 @@ class SimpleCoinSelectionModel:
         wallets worth hundreds of bitcoin.
         """
         self._validate()
-        p = self.params
 
         prob = pulp.LpProblem("coin_selection_simple", pulp.LpMinimize)
         x, input_vb_expr, _ = self._selection_vars()
@@ -108,7 +107,7 @@ class SimpleCoinSelectionModel:
         fee = pulp.LpVariable(
             "fee_sats", lowBound=0, upBound=max_fee, cat=pulp.LpInteger
         )
-        prob += (fee >= p.fee_rate_sat_per_vb * vbytes), "fee_ceil"
+        prob += (fee >= self.params.fee_rate_sat_per_vb * vbytes), "fee_ceil"
 
         change = self._balance_in_digits(prob, x, fee, max_fee)
 
@@ -187,14 +186,13 @@ class SimpleCoinSelectionModel:
         that need those last few sats, so it never replaces build().
         """
         self._validate()
-        p = self.params
 
         prob = pulp.LpProblem("coin_selection_seed", pulp.LpMinimize)
         x, input_vb_expr, total_in_expr = self._selection_vars()
 
         prob += (
             (
-                total_in_expr - p.fee_rate_sat_per_vb * input_vb_expr
+                total_in_expr - self.params.fee_rate_sat_per_vb * input_vb_expr
                 >= self._seed_requirement_sats()
             ),
             "balance_with_rounding_margin",
