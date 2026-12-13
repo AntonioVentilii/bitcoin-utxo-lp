@@ -473,8 +473,8 @@ poetry install
 poetry run pytest
 ```
 
-`make format`, `make lint` and `make typecheck` run the same gates as CI. More examples
-are in [examples/](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/README.md).
+`make format`, `make lint`, `make typecheck` and `make gate` run the same gates as CI
+(`make gate` checks complexity, duplicates and file length). More examples are in [examples/](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/README.md).
 
 ## License
 
