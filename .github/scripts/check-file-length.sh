@@ -10,7 +10,7 @@ CAPS="
 simulation/coinselection.py 690
 tests/test_optimality_exhaustive.py 463
 tests/test_simulation_coinselection.py 363
-tests/test_unit_simple_model.py 343
+tests/test_unit_simple_model.py 304
 src/bitcoin_utxo_lp/model.py 302
 "
 
