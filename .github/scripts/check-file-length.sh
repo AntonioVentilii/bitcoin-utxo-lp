@@ -8,7 +8,6 @@ MAX_LINES=300
 # it once the file is within MAX_LINES. Never raise one: split the file instead.
 CAPS="
 tests/test_optimality_exhaustive.py 439
-tests/test_simulation_coinselection.py 361
 tests/test_unit_simple_model.py 304
 src/bitcoin_utxo_lp/model.py 302
 "
