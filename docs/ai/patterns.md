@@ -34,17 +34,17 @@
   (no change output, several change outputs) needs its own `build` and `build_seed`, in
   a module of its own, as `WasteCoinSelectionModel` (`waste_model.py:26`) has. Its
   problem with change is the simple model's `build` with the waste as objective
-  (`build_with_change`, `waste_model.py:155`), not a copy.
+  (`build_with_change`, `waste_model.py:145`), not a copy.
 - **One problem per shape of transaction, the result comes from the selection.** The
   waste model builds a problem without a change output (`build_changeless`,
-  `waste_model.py:167`) and one with it (`build_with_change`), and the solver keeps the
+  `waste_model.py:157`) and one with it (`build_with_change`), and the solver keeps the
   lesser waste (`solver.py:115`). No binary with big-M bounds chooses the shape: those
   bounds grow with the wallet's value, and CBC then proved worse selections optimal.
   The waste and the changeless window use per-input fees rounded as Bitcoin Core rounds
   them, so they are linear with whole-sat coefficients and need no margin; the rounded
   fee and vbytes appear only as lower bounds, for the minimum change. Never bound a
   ceiling from above with a fixed epsilon: a product a hair above a whole sat makes it
-  infeasible. After solving, `evaluate` (`waste_model.py:112`) rebuilds the transaction
+  infeasible. After solving, `evaluate` (`waste_model.py:102`) rebuilds the transaction
   from the selection alone, and the solver reports that.
 - **Exact to the sat on large wallets.** CBC's tolerances are absolute once it scales a
   row, and a wallet of hundreds of bitcoin puts values near 1e11 sats in the balance
@@ -57,7 +57,7 @@
   them down, and left free they drift to sizes where whole sats blur. Give no big-M a
   bound that grows with the wallet, and write a window as one bounded variable rather
   than two rows on the same sum (CBC 2.10's preprocessing called such a pair infeasible,
-  `waste_model.py:188`). The exact passes run with CBC's Gomory cuts off
+  `waste_model.py:178`). The exact passes run with CBC's Gomory cuts off
   (`_EXACT_CBC_OPTIONS`, `solver.py:25`): warm-started, they cut off every selection
   better than the seed, and CBC reported the seed as optimal. Turning off the TwoMir
   cuts too made `simulation/` four times slower, and a continuous change in one row was

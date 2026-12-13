@@ -82,16 +82,10 @@ class WasteCoinSelectionModel:
         return max(self.params.min_change_sats, 1)
 
     def _input_fee(self, utxo: UTXO) -> int:
-        fee, _ = round_fee_and_vbytes(
-            self.params.fee_rate_sat_per_vb, utxo.input_vbytes
-        )
-        return fee
+        return _fee_sats(self.params.fee_rate_sat_per_vb, utxo.input_vbytes)
 
     def _long_term_fee(self, utxo: UTXO) -> int:
-        fee, _ = round_fee_and_vbytes(
-            self.long_term_fee_rate_sat_per_vb, utxo.input_vbytes
-        )
-        return fee
+        return _fee_sats(self.long_term_fee_rate_sat_per_vb, utxo.input_vbytes)
 
     def _fixed_fee(self) -> int:
         # The overhead and the recipient: the fee a transaction pays before
@@ -101,13 +95,9 @@ class WasteCoinSelectionModel:
 
     def cost_of_change(self) -> int:
         """The change output's fee now plus spending it at the discard rate."""
-        change_fee, _ = round_fee_and_vbytes(
+        return _fee_sats(
             self.params.fee_rate_sat_per_vb, self.params.sizing.change_output_vbytes
-        )
-        spend_fee, _ = round_fee_and_vbytes(
-            self.discard_fee_rate_sat_per_vb, self.change_spend_vbytes
-        )
-        return change_fee + spend_fee
+        ) + _fee_sats(self.discard_fee_rate_sat_per_vb, self.change_spend_vbytes)
 
     def evaluate(self, selected: Sequence[UTXO]) -> WasteEvaluation | None:
         """
@@ -217,3 +207,8 @@ class WasteCoinSelectionModel:
         """The stand-in for build_seed() without CBC, for the same reason."""
         self._validate()
         return self.with_change_model().greedy_seed()
+
+
+def _fee_sats(fee_rate_sat_per_vb: float, vbytes: float) -> int:
+    fee, _ = round_fee_and_vbytes(fee_rate_sat_per_vb, vbytes)
+    return fee
