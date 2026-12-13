@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Sequence, TypeAlias
+
+import pulp
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,3 +100,21 @@ class WasteEvaluation:
     @property
     def has_change(self) -> bool:
         return self.change_sats > 0
+
+
+# The two shapes of problem the models build, so the models and the solver
+# that reads them stay in step.
+SelectionProblem: TypeAlias = tuple[pulp.LpProblem, list[pulp.LpVariable]]
+"""(problem, x_vars): build_seed() and build_changeless()."""
+
+ChangeProblem: TypeAlias = tuple[
+    pulp.LpProblem,
+    list[pulp.LpVariable],
+    pulp.LpAffineExpression,
+    pulp.LpVariable,
+    pulp.LpVariable,
+]
+"""
+(problem, x_vars, change_expr, fee_var, vbytes_var): build() and
+build_with_change().
+"""

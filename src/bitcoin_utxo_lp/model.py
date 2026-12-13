@@ -6,7 +6,14 @@ from typing import Sequence
 
 import pulp
 
-from .types import UTXO, BatchSelectionParams, SelectionParams, TxSizing
+from .types import (
+    UTXO,
+    BatchSelectionParams,
+    ChangeProblem,
+    SelectionParams,
+    SelectionProblem,
+    TxSizing,
+)
 
 
 def round_fee_and_vbytes(fee_rate_sat_per_vb: float, vbytes: float) -> tuple[int, int]:
@@ -66,15 +73,7 @@ class SimpleCoinSelectionModel:
         )
         return x, input_vb_expr, total_in_expr
 
-    def build(
-        self,
-    ) -> tuple[
-        pulp.LpProblem,
-        list[pulp.LpVariable],
-        pulp.LpAffineExpression,
-        pulp.LpVariable,
-        pulp.LpVariable,
-    ]:
+    def build(self) -> ChangeProblem:
         """
         Builds and returns:
           (problem, x_vars, change_expr, fee_var, vbytes_var)
@@ -176,7 +175,7 @@ class SimpleCoinSelectionModel:
 
         return base * change_high + change_low + p.min_change_sats
 
-    def build_seed(self) -> tuple[pulp.LpProblem, list[pulp.LpVariable]]:
+    def build_seed(self) -> SelectionProblem:
         """
         Builds a quick first pass for build(), as (problem, x_vars).
 
