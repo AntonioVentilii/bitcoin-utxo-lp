@@ -9,14 +9,13 @@ from __future__ import annotations
 import itertools
 import random
 
-from simulation.coinselection import (
+from simulation.coinselection.groups import (
     CoreSelection,
     OutputGroup,
     SelectionAlgorithm,
-    coin_grinder,
-    select_coins_bnb,
     waste,
 )
+from simulation.coinselection.search import coin_grinder, select_coins_bnb
 from tests.test_simulation_coinselection import _NO_WEIGHT_LIMIT, _group
 
 
