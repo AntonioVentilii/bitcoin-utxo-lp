@@ -3,8 +3,8 @@ from bitcoin_utxo_lp import (
     SelectionParams,
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
-    TxSizing,
 )
+from tests.test_unit_simple_model import _default_sizing
 
 
 def test_single_utxo_simple_case() -> None:
@@ -16,11 +16,7 @@ def test_single_utxo_simple_case() -> None:
         target_sats=300,
         fee_rate_sat_per_vb=1.0,
         min_change_sats=1,
-        sizing=TxSizing(
-            base_overhead_vbytes=10.0,
-            recipient_output_vbytes=31.0,
-            change_output_vbytes=31.0,
-        ),
+        sizing=_default_sizing(),
     )
 
     result = SimpleMILPSolver().solve(

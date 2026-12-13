@@ -10,8 +10,8 @@ from bitcoin_utxo_lp import (
     SelectionParams,
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
-    TxSizing,
 )
+from tests.test_unit_simple_model import _default_sizing
 
 # Keep sizes modest so MILP remains quick.
 st_input_vbytes = st.sampled_from([58.0, 68.0, 91.0, 148.0])
@@ -33,11 +33,7 @@ def st_case(draw: st.DrawFn) -> Case:
         for i in range(n)
     ]
 
-    sizing = TxSizing(
-        base_overhead_vbytes=10.0,
-        recipient_output_vbytes=31.0,
-        change_output_vbytes=31.0,
-    )
+    sizing = _default_sizing()
 
     fee_rate = draw(
         st.floats(min_value=1.0, max_value=10.0, allow_nan=False, allow_infinity=False)
