@@ -23,7 +23,7 @@ from .waste_model import (
 try:
     __version__ = version("bitcoin-utxo-lp")
 except PackageNotFoundError:  # pragma: no cover
-    __version__ = "0.2.1"
+    __version__ = "0.2.2"
 
 
 __all__ = [

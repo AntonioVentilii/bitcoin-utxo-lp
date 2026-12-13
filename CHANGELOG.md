@@ -1,5 +1,64 @@
 # Changelog
 
+## [0.2.2](https://github.com/AntonioVentilii/bitcoin-utxo-lp/compare/v0.2.1...v0.2.2) (2026-12-13)
+
+
+### Features
+
+* read saved cases files with load_cases ([#75](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/75)) ([a11f550](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/a11f5503eb94d689c1491df9d8bb8f2b8c4602c5))
+
+
+### Code Refactoring
+
+* **canister:** one UTXO record for the query's input and output ([#79](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/79)) ([678b824](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/678b82438597631bf33b06d1a242e14fcbd3c7fc))
+* **model:** read the fee rate from params where it is used once ([#70](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/70)) ([7e629cb](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/7e629cb3f4c7056665c990b27f59e22d6fc76aa6))
+* **simulation:** derive the fee rate CSV's columns from FeeRatePoint ([#53](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/53)) ([27b9c69](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/27b9c69b6134be11ef3215e3b8a7adf1ce078686))
+* **simulation:** split simulator.py into selectors, transactions and the wallet ([#58](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/58)) ([ada6a58](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/ada6a588cac7caff3681852f8817c9757935e8b8))
+* **simulation:** split the Bitcoin Core port into a coinselection package ([#73](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/73)) ([e02951e](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/e02951e3c23767191b916d6c36f6baaa9cb3b2b9))
+* **solver:** build SimpleMILPSolver's result straight from the rounded figures ([#50](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/50)) ([46c7970](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/46c7970e68805d415d3092f5430a6d6f8edc3bcf))
+* state that every zip pairs sequences of the same length ([#55](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/55)) ([c1e4b37](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/c1e4b3757e306ae6fa8211fd9d9bac7cb09657e8))
+* **types:** name the two problem shapes the models build ([#61](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/61)) ([339cd73](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/339cd73b496174db83e68ab3e149577f499cadee))
+* **types:** remove the unused total_input_vbytes ([#52](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/52)) ([18bc2db](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/18bc2dbfa2f28e9871a98efc65e32b14c44d597b))
+* **waste:** take the fee alone from one helper ([#60](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/60)) ([a1dbe5c](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/a1dbe5cf483700daf80844e4397fa7860b195e16))
+
+
+### Documentation
+
+* **ai:** document the quality gate ([#54](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/54)) ([6d28cbf](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/6d28cbf5ae354a9dcfd1227b4f7afc899a0f7099))
+* **ai:** keep the code standard in this repository ([#45](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/45)) ([63b4f75](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/63b4f756f6f864444d3f1e94e8aec3544bfe46ac))
+* **ai:** name checks-pass as the check main requires ([#59](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/59)) ([96d89d0](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/96d89d0054f19993c2ee2550a2bd0b27229b809d))
+* **ai:** point the file and line references at today's code ([#47](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/47)) ([2a8a9b8](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/2a8a9b879a5f28e7649656e597ae8d2cf2b615cb))
+* **ai:** point the selectors.py references at today's lines ([#77](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/77)) ([57e05f4](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/57e05f40c028d600970fc8c41e91eec029de8094))
+* name make gate among the README's local gates ([#67](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/67)) ([1dbff54](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/1dbff54382544cd74715467806c4677d92ce3437))
+* name TxSizing's fields and what evaluate_fee_and_vbytes returns in their docstrings ([#51](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/51)) ([6c7a7e1](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/6c7a7e1a64646ae7706af2e1e7d4816574b05870))
+
+
+### Continuous Integration
+
+* add a quality gate at today's baseline: ruff limits, duplicates, file length ([#48](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/48)) ([da147e3](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/da147e32036afc9d0eaa089cde5df6d105b2d04a))
+* add the checks-pass job that waits on every CI job ([#49](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/49)) ([c310586](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/c3105862454d75d73deffda7370674fdfabe72f7))
+* lower the jscpd threshold to today's 3.03% ([#56](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/56)) ([b72543e](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/b72543ed90aba37393d0226a7dd008805aee70e5))
+
+
+### Tests
+
+* **model:** return the hand-worked cases without naming them first ([#71](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/71)) ([db1aa1f](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/db1aa1fb48e6304e8ae512474580e8e645f3b5a2))
+* **model:** share the hand-worked cases instead of copying them ([#62](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/62)) ([085aa98](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/085aa980b357c9eef901fbd5112b294ff869b022))
+* **optimality:** find the least waste and solve the waste model in one place ([#64](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/64)) ([f7a79a2](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/f7a79a217ad8adf673a01a08f95c9680f5e0b155))
+* **optimality:** give the waste solver's exhaustive tests their own file ([#72](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/72)) ([0096947](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/00969474184c57d396722bcf26d88d519e9c7e17))
+* **optimality:** pass each case CBC once got wrong as its SelectionParams ([#68](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/68)) ([e96f1d6](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/e96f1d6ca51925eb5056ce1dac786c17231281a5))
+* **simulation:** build the 68 vB coin pools in one helper ([#65](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/65)) ([fd1f3ab](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/fd1f3abaa40f62bec6a36576c52870f608ae19a9))
+* **simulation:** move the every-subset checks of BnB and CoinGrinder to their own file ([#69](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/69)) ([a970fec](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/a970fec7d92817764bbae8638919e3f3a5ebec18))
+* take the 10 / 31 / 31 sizing from _default_sizing everywhere ([#63](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/63)) ([c4105f9](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/c4105f901c368f98d31d25c204553e7baf678ff8))
+* **utils:** split the case generator into one case and its UTXOs ([#66](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/66)) ([2e930d0](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/2e930d08e9bdc1d1ae6c3bec3e9d0791b0ee8101))
+* **waste:** set up the two-input wallet in one place ([#78](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/78)) ([04c6382](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/04c63823cc8051f0613f1b5884144849acac1731))
+* **waste:** word the waste arithmetic so it does not read as commented-out code ([#57](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/57)) ([d5713bf](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/d5713bffbbec0f9b65c927b815f0a170933e06f1))
+
+
+### Miscellaneous Chores
+
+* **canister:** remove the Kybra template's storage and message endpoints ([#76](https://github.com/AntonioVentilii/bitcoin-utxo-lp/issues/76)) ([eecab4b](https://github.com/AntonioVentilii/bitcoin-utxo-lp/commit/eecab4b6b34ef9a04c7d51231d7ee37340300755))
+
 ## [0.2.1](https://github.com/AntonioVentilii/bitcoin-utxo-lp/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
