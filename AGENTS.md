@@ -33,7 +33,7 @@ CI runs the same gates in check-only mode ([pr-and-ci.md](docs/ai/pr-and-ci.md))
 ## Layout
 
 ```
-src/bitcoin_utxo_lp/   the library: types.py, model.py, waste_model.py, solver.py, public API in __init__.py
+src/bitcoin_utxo_lp/   the library: types.py, model.py, waste_model.py, solver.py, cases.py, public API in __init__.py
 tests/                 pytest suites, fixtures/ and utils/gen_cases.py
 examples/              runnable scripts, one scenario each
 canisters/backend/     experimental Internet Computer canister (Kybra); see governance

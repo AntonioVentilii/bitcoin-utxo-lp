@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
+from bitcoin_utxo_lp import CASES_FORMAT_VERSION, CaseOutcome
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 TESTS_DIR = SCRIPT_DIR.parent
 FIXTURES_DIR = TESTS_DIR / "fixtures"
@@ -22,7 +24,7 @@ class UTXOCase:
 
 @dataclass(frozen=True, slots=True)
 class CaseV1:
-    expect: Literal["feasible", "infeasible"]
+    expect: CaseOutcome
     target_sats: int
     fee_rate_sat_per_vb: str
     min_change_sats: int
@@ -80,7 +82,7 @@ def _random_case(rnd: random.Random, infeasible_ratio: float) -> CaseV1:
 
     make_infeasible = rnd.random() < infeasible_ratio
 
-    expect: Literal["feasible", "infeasible"]
+    expect: CaseOutcome
 
     if make_infeasible:
         # Force infeasible by setting target beyond any possible sum, or by
@@ -129,7 +131,7 @@ def generate_cases(
 
 def save_cases(cases: list[CaseV1], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"version": 1, "cases": [asdict(c) for c in cases]}
+    payload = {"version": CASES_FORMAT_VERSION, "cases": [asdict(c) for c in cases]}
     out_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
