@@ -6,6 +6,7 @@ from .solver import SimpleMILPSolver, WasteMILPSolver
 from .types import (
     UTXO,
     BatchSelectionParams,
+    CaseOutcome,
     Payment,
     SavedCase,
     SelectionParams,
@@ -34,6 +35,7 @@ __all__ = [
     "SelectionResult",
     "WasteEvaluation",
     "SavedCase",
+    "CaseOutcome",
     "SimpleCoinSelectionModel",
     "BatchCoinSelectionModel",
     "WasteCoinSelectionModel",

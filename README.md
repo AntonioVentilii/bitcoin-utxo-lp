@@ -270,7 +270,8 @@ for case in load_cases("tests/fixtures/cases_v1.json"):
 
 `load_cases` reads a JSON cases file, like the repository's fixture, into `SavedCase`
 objects: the UTXOs, the `SelectionParams` and the expected outcome of each case. It
-refuses a file of another format version (`CASES_FORMAT_VERSION`). See
+raises `ValueError` for a file of another format version (`CASES_FORMAT_VERSION`) or a
+case off the format, an `expect` other than `"feasible"` or `"infeasible"` included. See
 [examples/replay_case.py](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/replay_case.py).
 
 ## Core Concepts

@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
-from bitcoin_utxo_lp import CASES_FORMAT_VERSION
+from bitcoin_utxo_lp import CASES_FORMAT_VERSION, CaseOutcome
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 TESTS_DIR = SCRIPT_DIR.parent
@@ -24,7 +24,7 @@ class UTXOCase:
 
 @dataclass(frozen=True, slots=True)
 class CaseV1:
-    expect: Literal["feasible", "infeasible"]
+    expect: CaseOutcome
     target_sats: int
     fee_rate_sat_per_vb: str
     min_change_sats: int
@@ -82,7 +82,7 @@ def _random_case(rnd: random.Random, infeasible_ratio: float) -> CaseV1:
 
     make_infeasible = rnd.random() < infeasible_ratio
 
-    expect: Literal["feasible", "infeasible"]
+    expect: CaseOutcome
 
     if make_infeasible:
         # Force infeasible by setting target beyond any possible sum, or by

@@ -102,13 +102,17 @@ class WasteEvaluation:
         return self.change_sats > 0
 
 
+CaseOutcome: TypeAlias = Literal["feasible", "infeasible"]
+"""What a saved case expects the simple model to find."""
+
+
 @dataclass(frozen=True, slots=True)
 class SavedCase:
     """One case read from a saved cases file: the inputs of a run and its outcome."""
 
     utxos: tuple[UTXO, ...]
     params: SelectionParams
-    expect: Literal["feasible", "infeasible"] | None  # None when the file does not say
+    expect: CaseOutcome | None  # None when the file does not say
 
 
 # The two shapes of problem the models build, so the models and the solver

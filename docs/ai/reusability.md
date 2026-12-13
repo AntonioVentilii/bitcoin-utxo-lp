@@ -12,9 +12,10 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `BatchSelectionParams`                        | `types.py:53`             | Payments, fee rate, minimum change, overhead and change output for one batch |
 | `SelectionResult`                             | `types.py:64`             | Selected UTXOs, change, fee, vbytes, `is_optimal`; `total_input_sats`, `total_output_sats` |
 | `WasteEvaluation`                             | `types.py:84`             | The transaction a selection makes under the waste model: change, excess, fee, vbytes, waste |
-| `SavedCase`                                   | `types.py:106`            | One case of a saved cases file: UTXOs, `SelectionParams`, expected outcome |
+| `SavedCase`                                   | `types.py:110`            | One case of a saved cases file: UTXOs, `SelectionParams`, expected outcome |
+| `CaseOutcome`                                 | `types.py:105`            | `"feasible"` or `"infeasible"`: what a saved case expects; the generator writes it too |
 | `load_cases`, `CASES_FORMAT_VERSION`          | `cases.py:12`, `cases.py:9` | Reads a JSON cases file of that format version into `SavedCase`s: the one reader of the fixture |
-| `SelectionProblem`, `ChangeProblem` (private to the package) | `types.py:116`, `types.py:119` | The two shapes the models' `build*` methods return: (problem, x_vars), and with the change, fee and vbytes too |
+| `SelectionProblem`, `ChangeProblem` (private to the package) | `types.py:120`, `types.py:123` | The two shapes the models' `build*` methods return: (problem, x_vars), and with the change, fee and vbytes too |
 | `round_fee_and_vbytes` (private to the package) | `model.py:19`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
 | `_fee_sats` (private)                         | `waste_model.py:212`     | The fee alone, through `round_fee_and_vbytes`: the waste model's input and change fees |
 | `SimpleCoinSelectionModel`                    | `model.py:30`             | The single-payment model with a change output                        |

@@ -80,6 +80,25 @@ def test_load_cases_refuses_another_format_version(tmp_path: Path) -> None:
         load_cases(_write_cases(tmp_path, CASES_FORMAT_VERSION + 1, ONE_CASE))
 
 
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"expect": "feasable"}, "expect"),
+        ({"target_sats": None}, "target_sats"),
+        ({"fee_rate_sat_per_vb": True}, "fee_rate_sat_per_vb"),
+        ({"utxos": {}}, "utxos"),
+        ({"utxos": [{"value_sats": 1_000}]}, "input_vbytes"),
+    ],
+)
+def test_load_cases_refuses_a_case_off_the_format(
+    tmp_path: Path, change: dict[str, object], error: str
+) -> None:
+    path = _write_cases(tmp_path, CASES_FORMAT_VERSION, {**ONE_CASE, **change})
+
+    with pytest.raises(ValueError, match=error):
+        load_cases(path)
+
+
 @pytest.mark.parametrize("case", _saved_fixture_cases())
 def test_saved_cases_v1_invariants(case: SavedCase) -> None:
     utxos, params = case.utxos, case.params
