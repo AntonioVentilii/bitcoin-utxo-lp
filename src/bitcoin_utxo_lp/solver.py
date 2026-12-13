@@ -7,7 +7,13 @@ from typing import Callable, Sequence
 import pulp
 
 from .model import BatchCoinSelectionModel, SimpleCoinSelectionModel
-from .types import UTXO, SelectionResult, WasteEvaluation
+from .types import (
+    UTXO,
+    ChangeProblem,
+    SelectionProblem,
+    SelectionResult,
+    WasteEvaluation,
+)
 from .waste_model import WasteCoinSelectionModel
 
 _FOUND = (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible)
@@ -149,13 +155,7 @@ class WasteMILPSolver:
 
 def _warm_start(
     model: SimpleCoinSelectionModel,
-    problem: tuple[
-        pulp.LpProblem,
-        list[pulp.LpVariable],
-        pulp.LpAffineExpression,
-        pulp.LpVariable,
-        pulp.LpVariable,
-    ],
+    problem: ChangeProblem,
     seed: list[UTXO],
 ) -> None:
     """
@@ -179,7 +179,7 @@ def _deadline(time_limit_seconds: int | None) -> float | None:
 
 def _seed_selection(
     utxos: Sequence[UTXO],
-    seed_problem: tuple[pulp.LpProblem, list[pulp.LpVariable]],
+    seed_problem: SelectionProblem,
     greedy_seed: Callable[[], list[UTXO] | None],
     deadline: float | None,
 ) -> list[UTXO] | None:

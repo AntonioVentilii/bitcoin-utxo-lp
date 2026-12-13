@@ -3,7 +3,8 @@
 ```
 src/bitcoin_utxo_lp/
   types.py        plain data: UTXO, TxSizing, SelectionParams, Payment,
-                  BatchSelectionParams, SelectionResult, WasteEvaluation
+                  BatchSelectionParams, SelectionResult, WasteEvaluation; and the
+                  shapes of the problems the models build
   model.py        builds the PuLP problems from the types; owns fee rounding
   waste_model.py  the waste model, with or without a change output
   solver.py       runs CBC on a model and turns the answer into a SelectionResult
