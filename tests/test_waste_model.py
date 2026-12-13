@@ -49,8 +49,8 @@ def test_cost_of_change_is_the_output_now_plus_its_spend_later() -> None:
 
 def test_below_the_long_term_rate_it_consolidates() -> None:
     # At 1 sat/vB an input costs 68 now against 680 later; change costs 235.
-    #   one input:  (68 - 680) + 235      = -377
-    #   both:       2 * (68 - 680) + 235  = -989
+    #   one input:   (68 - 680) + 235      = -377
+    #   both inputs: 2 * (68 - 680) + 235  = -989
     utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
     model = _model(utxos, target_sats=20_000, fee_rate=1.0)
 
@@ -68,8 +68,8 @@ def test_below_the_long_term_rate_it_consolidates() -> None:
 
 def test_above_the_long_term_rate_it_spends_one_input() -> None:
     # At 20 sat/vB:
-    #   one input:  (1360 - 680) + cost of change (620 + 204)  = 1504
-    #   both:       2 * (1360 - 680) + 824                      = 2184
+    #   one input:   (1360 - 680) + cost of change (620 + 204)  = 1504
+    #   both inputs: 2 * (1360 - 680) + 824                      = 2184
     utxos = [_utxo(0, 40_000), _utxo(1, 30_000)]
     model = _model(utxos, target_sats=20_000, fee_rate=20.0)
 
