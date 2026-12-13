@@ -14,7 +14,8 @@ from typing import Sequence
 from simulation.coinselection import DEFAULT_CONSOLIDATE_FEERATE
 from simulation.feerates import load_feerates
 from simulation.scenarios import SCENARIOS, Scenario, generate_scenario
-from simulation.simulator import SimulationResult, selectors, simulate
+from simulation.selectors import selectors
+from simulation.simulator import SimulationResult, simulate
 
 DEFAULT_EVENTS = 2000
 DEFAULT_SEED = 1
