@@ -384,7 +384,7 @@ def test_exhaustive_least_waste_large_values(seed: int) -> None:
 # - CBC 2.10's preprocessing called the changeless window infeasible when it
 #   was written as the same sum bounded twice; UTXOs 1 and 6 fit it (374).
 @pytest.mark.parametrize(
-    ("inputs", "target_sats", "fee_rate", "min_change_sats", "sizing", "best"),
+    ("inputs", "params", "best"),
     [
         (
             [
@@ -397,10 +397,12 @@ def test_exhaustive_least_waste_large_values(seed: int) -> None:
                 (702_769, 100.0),
                 (878_858, 57.5),
             ],
-            819_147,
-            9.99,
-            546,
-            TxSizing(10.5, 31.0, 31.0),
+            SelectionParams(
+                target_sats=819_147,
+                fee_rate_sat_per_vb=9.99,
+                min_change_sats=546,
+                sizing=TxSizing(10.5, 31.0, 31.0),
+            ),
             511,
         ),
         (
@@ -415,29 +417,20 @@ def test_exhaustive_least_waste_large_values(seed: int) -> None:
                 (523_785, 57.5),
                 (785_863, 91.0),
             ],
-            863_938,
-            10.0,
-            294,
-            TxSizing(11.0, 32.0, 43.0),
+            SelectionParams(
+                target_sats=863_938,
+                fee_rate_sat_per_vb=10.0,
+                min_change_sats=294,
+                sizing=TxSizing(11.0, 32.0, 43.0),
+            ),
             374,
         ),
     ],
 )
 def test_exhaustive_least_waste_cases_cbc_once_got_wrong(
-    inputs: list[tuple[int, float]],
-    target_sats: int,
-    fee_rate: float,
-    min_change_sats: int,
-    sizing: TxSizing,
-    best: int,
+    inputs: list[tuple[int, float]], params: SelectionParams, best: int
 ) -> None:
     utxos = [UTXO(f"{i:064x}", i, v, vb) for i, (v, vb) in enumerate(inputs)]
-    params = SelectionParams(
-        target_sats=target_sats,
-        fee_rate_sat_per_vb=fee_rate,
-        min_change_sats=min_change_sats,
-        sizing=sizing,
-    )
     assert _least_waste_by_hand(params, utxos, RATES) == best
 
     res = _solve_waste(params, utxos, RATES)

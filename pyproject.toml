@@ -102,7 +102,6 @@ max-complexity = 10
 # an entry or a code to get to green: change the code instead.
 [tool.ruff.lint.per-file-ignores]
 "simulation/coinselection.py" = ["C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR1702"]
-"tests/test_optimality_exhaustive.py" = ["PLR0913"]
 
 [tool.ruff.lint.pylint]
 max-args = 5
