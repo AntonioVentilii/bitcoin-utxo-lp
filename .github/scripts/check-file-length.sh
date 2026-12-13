@@ -9,7 +9,6 @@ MAX_LINES=300
 CAPS="
 simulation/coinselection.py 690
 tests/test_optimality_exhaustive.py 439
-src/bitcoin_utxo_lp/model.py 302
 "
 
 cap_for() {
