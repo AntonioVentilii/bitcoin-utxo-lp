@@ -19,6 +19,7 @@ from bitcoin_utxo_lp import (
     WasteCoinSelectionModel,
     WasteMILPSolver,
 )
+from tests.test_unit_simple_model import _default_sizing
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,11 +118,7 @@ def test_exhaustive_optimality_small_instance(
         target_sats=95_000,
         fee_rate_sat_per_vb=fee_rate,
         min_change_sats=546,
-        sizing=TxSizing(
-            base_overhead_vbytes=10.0,
-            recipient_output_vbytes=31.0,
-            change_output_vbytes=31.0,
-        ),
+        sizing=_default_sizing(),
     )
 
     best_obj, _best_sel = _best_by_exhaustive_search(params=params, utxos=utxos)
@@ -257,11 +254,7 @@ def test_exhaustive_least_waste_small_instance(
         target_sats=target_sats,
         fee_rate_sat_per_vb=fee_rate,
         min_change_sats=546,
-        sizing=TxSizing(
-            base_overhead_vbytes=10.0,
-            recipient_output_vbytes=31.0,
-            change_output_vbytes=31.0,
-        ),
+        sizing=_default_sizing(),
     )
     wastes = [
         _waste_by_hand(params, list(itertools.compress(utxos, bits)))

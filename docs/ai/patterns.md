@@ -72,5 +72,3 @@
 
 - The canister (`canisters/backend/main.py`) still holds template leftovers
   (`set_message`, `get_entries`, the stable storage). Do not copy them.
-- Tests and examples repeat the same `TxSizing(10.0, 31.0, 31.0)`; see
-  [testing.md](./testing.md) before adding another copy.
