@@ -62,7 +62,8 @@
   better than the seed, and CBC reported the seed as optimal. Turning off the TwoMir
   cuts too made `simulation/` four times slower, and a continuous change in one row was
   as slow and still wrong on some wallets. The large-value tests in
-  `tests/test_optimality_exhaustive.py`, one per solver, prove it.
+  `tests/test_optimality_exhaustive.py` and `tests/test_optimality_exhaustive_waste.py`,
+  one per solver, prove it.
 - **Errors.** Invalid parameters raise `ValueError` while building (`model.py:52`). No
   selection at all raises `RuntimeError` from the solver (`solver.py:216`,
   `solver.py:142`). Nothing is

@@ -451,10 +451,11 @@ solution.is_optimal         # False if a time limit stopped the search early
 ## Guarantees and tests
 
 - **Optimality is checked against brute force.** `tests/test_optimality_exhaustive.py`
-  tries every subset of small wallets, at whole and fractional fee rates, and of
-  wallets with inputs of 1 to 500 BTC, and checks that each model finds the best one
-  there is: the least fee for the fee and batch models, the least waste for the waste
-  model. It also keeps the cases where CBC once returned a wrong answer.
+  and `tests/test_optimality_exhaustive_waste.py` try every subset of small wallets, at
+  whole and fractional fee rates, and of wallets with inputs of 1 to 500 BTC, and check
+  that each model finds the best one there is: the least fee for the fee and batch
+  models, the least waste for the waste model. They also keep the cases where CBC once
+  returned a wrong answer.
 - **Invariants on random inputs.** Property-based tests (Hypothesis) and a saved set of
   generated cases (`tests/fixtures/cases_v1.json`) check that every selection balances
   to the sat (inputs = payment + fee + change), keeps the change at least
