@@ -3,8 +3,9 @@
 ```
 src/bitcoin_utxo_lp/
   types.py        plain data: UTXO, TxSizing, SelectionParams, Payment,
-                  BatchSelectionParams, SelectionResult, WasteEvaluation; and the
-                  shapes of the problems the models build
+                  BatchSelectionParams, SelectionResult, WasteEvaluation, SavedCase;
+                  and the shapes of the problems the models build
+  cases.py        reads saved cases files (the fixture's JSON format) into SavedCase
   model.py        builds the PuLP problems from the types; owns fee rounding
   waste_model.py  the waste model, with or without a change output
   solver.py       runs CBC on a model and turns the answer into a SelectionResult
@@ -29,7 +30,8 @@ simulation/       coin selection simulator, outside the published package
 ```
 
 Dependencies point one way: `solver.py` imports `waste_model.py`, which imports
-`model.py`, which imports `types.py`; `types.py` imports nothing from the package.
+`model.py`, which imports `types.py`; `cases.py` imports `types.py`; `types.py` imports
+nothing from the package.
 Tests, examples, the canister and `simulation/` import from `bitcoin_utxo_lp`, never
 from a submodule. Nothing in `src/` imports `simulation/`.
 

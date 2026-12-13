@@ -2,81 +2,91 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import TypedDict, cast
 
 import pytest
 
 from bitcoin_utxo_lp import (
+    CASES_FORMAT_VERSION,
     UTXO,
+    SavedCase,
     SelectionParams,
     SimpleCoinSelectionModel,
     SimpleMILPSolver,
     TxSizing,
+    load_cases,
 )
 
 FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "cases_v1.json"
 
-
-class CaseUTXO(TypedDict):
-    value_sats: int
-    input_vbytes: float
-
-
-class CaseV1(TypedDict):
-    base_overhead_vbytes: float
-    recipient_output_vbytes: float
-    change_output_vbytes: float
-    target_sats: int
-    fee_rate_sat_per_vb: float
-    min_change_sats: int
-    utxos: list[CaseUTXO]
+ONE_CASE = {
+    "base_overhead_vbytes": "10.0",
+    "recipient_output_vbytes": "31.0",
+    "change_output_vbytes": "31.0",
+    "target_sats": 20_000,
+    "fee_rate_sat_per_vb": "2.0",
+    "min_change_sats": 546,
+    "utxos": [
+        {"value_sats": 15_000, "input_vbytes": "68"},
+        {"value_sats": 9_000, "input_vbytes": "148"},
+    ],
+}
 
 
-class CasesPayloadV1(TypedDict):
-    version: int
-    cases: list[CaseV1]
-
-
-def _load_cases() -> list[CaseV1]:
+def _saved_fixture_cases() -> list[SavedCase]:
     if not FIXTURE_PATH.exists():
         pytest.skip(
             f"Missing fixture {FIXTURE_PATH}. Generate it with: "
             "poetry run python tests/utils/gen_cases.py"
         )
-    payload = cast(CasesPayloadV1, json.loads(FIXTURE_PATH.read_text(encoding="utf-8")))
-    assert payload["version"] == 1
-    return payload["cases"]
+    return load_cases(FIXTURE_PATH)
 
 
-@pytest.mark.parametrize("case", _load_cases())
-def test_saved_cases_v1_invariants(case: CaseV1) -> None:
-    sizing = TxSizing(
-        base_overhead_vbytes=float(case["base_overhead_vbytes"]),
-        recipient_output_vbytes=float(case["recipient_output_vbytes"]),
-        change_output_vbytes=float(case["change_output_vbytes"]),
+def _write_cases(tmp_path: Path, version: int, *cases: dict[str, object]) -> Path:
+    path = tmp_path / "cases.json"
+    path.write_text(json.dumps({"version": version, "cases": list(cases)}))
+    return path
+
+
+def test_load_cases_reads_the_numbers_saved_as_strings(tmp_path: Path) -> None:
+    path = _write_cases(
+        tmp_path, CASES_FORMAT_VERSION, {**ONE_CASE, "expect": "feasible"}
     )
 
-    params = SelectionParams(
-        target_sats=int(case["target_sats"]),
-        fee_rate_sat_per_vb=float(case["fee_rate_sat_per_vb"]),
-        min_change_sats=int(case["min_change_sats"]),
-        sizing=sizing,
-    )
-
-    utxos = [
-        UTXO(
-            txid=f"{i:064x}",
-            vout=i,
-            value_sats=int(u["value_sats"]),
-            input_vbytes=float(u["input_vbytes"]),
+    assert load_cases(path) == [
+        SavedCase(
+            utxos=(
+                UTXO(f"{0:064x}", 0, 15_000, 68.0),
+                UTXO(f"{1:064x}", 1, 9_000, 148.0),
+            ),
+            params=SelectionParams(
+                target_sats=20_000,
+                fee_rate_sat_per_vb=2.0,
+                min_change_sats=546,
+                sizing=TxSizing(10.0, 31.0, 31.0),
+            ),
+            expect="feasible",
         )
-        for i, u in enumerate(case["utxos"])
     ]
 
+
+def test_load_cases_without_an_expected_outcome(tmp_path: Path) -> None:
+    (case,) = load_cases(_write_cases(tmp_path, CASES_FORMAT_VERSION, ONE_CASE))
+
+    assert case.expect is None
+
+
+def test_load_cases_refuses_another_format_version(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="version"):
+        load_cases(_write_cases(tmp_path, CASES_FORMAT_VERSION + 1, ONE_CASE))
+
+
+@pytest.mark.parametrize("case", _saved_fixture_cases())
+def test_saved_cases_v1_invariants(case: SavedCase) -> None:
+    utxos, params = case.utxos, case.params
     model = SimpleCoinSelectionModel(utxos=utxos, params=params)
     solver = SimpleMILPSolver(time_limit_seconds=5)
 
-    if case.get("expect") == "infeasible":
+    if case.expect == "infeasible":
         with pytest.raises(RuntimeError):
             solver.solve(model)
         return

@@ -12,7 +12,9 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `BatchSelectionParams`                        | `types.py:53`             | Payments, fee rate, minimum change, overhead and change output for one batch |
 | `SelectionResult`                             | `types.py:64`             | Selected UTXOs, change, fee, vbytes, `is_optimal`; `total_input_sats`, `total_output_sats` |
 | `WasteEvaluation`                             | `types.py:84`             | The transaction a selection makes under the waste model: change, excess, fee, vbytes, waste |
-| `SelectionProblem`, `ChangeProblem` (private to the package) | `types.py:107`, `types.py:110` | The two shapes the models' `build*` methods return: (problem, x_vars), and with the change, fee and vbytes too |
+| `SavedCase`                                   | `types.py:106`            | One case of a saved cases file: UTXOs, `SelectionParams`, expected outcome |
+| `load_cases`, `CASES_FORMAT_VERSION`          | `cases.py:12`, `cases.py:9` | Reads a JSON cases file of that format version into `SavedCase`s: the one reader of the fixture |
+| `SelectionProblem`, `ChangeProblem` (private to the package) | `types.py:116`, `types.py:119` | The two shapes the models' `build*` methods return: (problem, x_vars), and with the change, fee and vbytes too |
 | `round_fee_and_vbytes` (private to the package) | `model.py:19`           | Rounded fee and vbytes for a size at a fee rate: the only fee formula |
 | `_fee_sats` (private)                         | `waste_model.py:212`     | The fee alone, through `round_fee_and_vbytes`: the waste model's input and change fees |
 | `SimpleCoinSelectionModel`                    | `model.py:30`             | The single-payment model with a change output                        |
@@ -41,7 +43,7 @@ marked (tests) are helpers inside the test suite, not part of the package.
 | `_mixed_utxos`, `_mixed_case` (tests)         | `tests/test_unit_simple_model.py:40`, `tests/test_unit_simple_model.py:50` | Four inputs of different values and sizes, and the 60,000 sat payment from them |
 | `_two_of_three_case` (tests)                  | `tests/test_unit_simple_model.py:59` | Three equal inputs, any two of which fund the payment |
 | `_stop_cbc_with` (tests)                      | `tests/test_unit_simple_model.py:153` | Replays a CBC early stop with a given `sol_status`       |
-| `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture                |
+| `generate_cases` (tests)                      | `tests/utils/gen_cases.py` | Random feasible and infeasible cases for the fixture, written in `CASES_FORMAT_VERSION` |
 
 In `simulation/` (not published; import from `simulation.<module>`):
 

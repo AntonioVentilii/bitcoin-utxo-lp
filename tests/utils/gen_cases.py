@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
+from bitcoin_utxo_lp import CASES_FORMAT_VERSION
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 TESTS_DIR = SCRIPT_DIR.parent
 FIXTURES_DIR = TESTS_DIR / "fixtures"
@@ -129,7 +131,7 @@ def generate_cases(
 
 def save_cases(cases: list[CaseV1], out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"version": 1, "cases": [asdict(c) for c in cases]}
+    payload = {"version": CASES_FORMAT_VERSION, "cases": [asdict(c) for c in cases]}
     out_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 

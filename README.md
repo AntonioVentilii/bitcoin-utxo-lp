@@ -258,6 +258,21 @@ finds a valid selection fast even on 100,000 UTXOs, and a greedy one is the fall
 when even that pass runs out of time. See
 [examples/large_number_of_utxos.py](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/large_number_of_utxos.py).
 
+### Replay saved cases
+
+```python
+from bitcoin_utxo_lp import SimpleCoinSelectionModel, SimpleMILPSolver, load_cases
+
+for case in load_cases("tests/fixtures/cases_v1.json"):
+    model = SimpleCoinSelectionModel(utxos=case.utxos, params=case.params)
+    ...  # case.expect says "feasible" or "infeasible" when the file records it
+```
+
+`load_cases` reads a JSON cases file, like the repository's fixture, into `SavedCase`
+objects: the UTXOs, the `SelectionParams` and the expected outcome of each case. It
+refuses a file of another format version (`CASES_FORMAT_VERSION`). See
+[examples/replay_case.py](https://github.com/AntonioVentilii/bitcoin-utxo-lp/blob/main/examples/replay_case.py).
+
 ## Core Concepts
 
 ### UTXO

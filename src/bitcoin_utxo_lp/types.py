@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence, TypeAlias
+from typing import Literal, Sequence, TypeAlias
 
 import pulp
 
@@ -100,6 +100,15 @@ class WasteEvaluation:
     @property
     def has_change(self) -> bool:
         return self.change_sats > 0
+
+
+@dataclass(frozen=True, slots=True)
+class SavedCase:
+    """One case read from a saved cases file: the inputs of a run and its outcome."""
+
+    utxos: tuple[UTXO, ...]
+    params: SelectionParams
+    expect: Literal["feasible", "infeasible"] | None  # None when the file does not say
 
 
 # The two shapes of problem the models build, so the models and the solver

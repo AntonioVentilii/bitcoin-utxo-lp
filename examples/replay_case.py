@@ -1,16 +1,8 @@
 from __future__ import annotations
 
 import argparse
-import json
-from pathlib import Path
 
-from bitcoin_utxo_lp import (
-    UTXO,
-    SelectionParams,
-    SimpleCoinSelectionModel,
-    SimpleMILPSolver,
-    TxSizing,
-)
+from bitcoin_utxo_lp import SimpleCoinSelectionModel, SimpleMILPSolver, load_cases
 
 
 def main() -> None:
@@ -26,40 +18,16 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    fixture_path = Path(args.fixture)
-    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
-    cases = payload["cases"]
+    cases = load_cases(args.fixture)
 
     if args.index < 0 or args.index >= len(cases):
         raise SystemExit(f"Index out of range: {args.index} (0..{len(cases) - 1})")
 
     case = cases[args.index]
-
-    sizing = TxSizing(
-        base_overhead_vbytes=float(case["base_overhead_vbytes"]),
-        recipient_output_vbytes=float(case["recipient_output_vbytes"]),
-        change_output_vbytes=float(case["change_output_vbytes"]),
-    )
-
-    params = SelectionParams(
-        target_sats=int(case["target_sats"]),
-        fee_rate_sat_per_vb=float(case["fee_rate_sat_per_vb"]),
-        min_change_sats=int(case["min_change_sats"]),
-        sizing=sizing,
-    )
-
-    utxos = [
-        UTXO(
-            txid=f"{i:064x}",
-            vout=i,
-            value_sats=int(u["value_sats"]),
-            input_vbytes=float(u["input_vbytes"]),
-        )
-        for i, u in enumerate(case["utxos"])
-    ]
+    utxos, params = case.utxos, case.params
 
     print(
-        f"Case #{args.index} expect={case.get('expect')} "
+        f"Case #{args.index} expect={case.expect} "
         f"target={params.target_sats} sats "
         f"feerate={params.fee_rate_sat_per_vb} "
         f"sat/vB min_change={params.min_change_sats}"
