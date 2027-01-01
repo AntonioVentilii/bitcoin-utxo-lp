@@ -747,30 +747,33 @@ files = [
 
 [[package]]
 name = "toml-sort"
-version = "0.24.3"
+version = "0.26.0"
 description = "Toml sorting library"
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.11"
 groups = ["dev"]
 files = [
-    {file = "toml_sort-0.24.3-py3-none-any.whl", hash = "sha256:d70642f54827b4c17a6cde788dcb45d598c1eb9833544a2fcec5eb7b0b744ed4"},
-    {file = "toml_sort-0.24.3.tar.gz", hash = "sha256:74c3cab5c1ecaf76c8239addc15342de548fb39598694f1298550d0fe2673a81"},
+    {file = "toml_sort-0.26.0-py3-none-any.whl", hash = "sha256:03090d3d1a3e2c059059090e5be4a6d040ecb070ee44f02f3f44a1dc84a9cde0"},
+    {file = "toml_sort-0.26.0.tar.gz", hash = "sha256:817472aa1f1aff3d8897db694022e070879ca71cc95ae1216604d00f355c2e8d"},
 ]
 
 [package.dependencies]
-tomlkit = ">=0.13.2"
+tomlrt = ">=2.2.0"
 
 [[package]]
-name = "tomlkit"
-version = "0.14.0"
-description = "Style preserving TOML library"
+name = "tomlrt"
+version = "2.4.1"
+description = "A format-preserving TOML reader and writer for Python."
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.11"
 groups = ["dev"]
 files = [
-    {file = "tomlkit-0.14.0-py3-none-any.whl", hash = "sha256:592064ed85b40fa213469f81ac584f67a4f2992509a7c3ea2d632208623a3680"},
-    {file = "tomlkit-0.14.0.tar.gz", hash = "sha256:cf00efca415dbd57575befb1f6634c4f42d2d87dbba376128adb42c121b87064"},
+    {file = "tomlrt-2.4.1-py3-none-any.whl", hash = "sha256:8eede09a856d423923583a074a371979b8a8625a5401781a01b693eee86ff686"},
+    {file = "tomlrt-2.4.1.tar.gz", hash = "sha256:c4e54bf55ad9c0b487e6d648be517b72b9aabfb23a436f37c23d61e1ed6eb572"},
 ]
+
+[package.dependencies]
+typing_extensions = {version = ">=4", markers = "python_version < \"3.12\""}
 
 [[package]]
 name = "types-requests"
@@ -820,4 +823,4 @@ zstd = ["backports-zstd (>=1.0.0) ; python_version < \"3.14\""]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "7cf6280081bbfbe2784038db7a2b8b254beb48679d17465fcf4ffbd102f30cb5"
+content-hash = "2afa3e63a6978835623326c4574672c36d93b810c674dd772cc92e8c6e72cecb"
